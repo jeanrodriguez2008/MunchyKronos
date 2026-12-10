@@ -1,7 +1,12 @@
+import { createHash, randomBytes } from 'node:crypto';
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService, JwtSignOptions } from '@nestjs/jwt';
-import { ForbiddenDomainError } from '../../../shared/domain/domain.error';
+import {
+  ConflictDomainError,
+  ForbiddenDomainError,
+  ValidationDomainError,
+} from '../../../shared/domain/domain.error';
 import { resolveEffectivePermissions } from '../../../shared/security/permissions.constants';
 import { AuthAccount, JwtTokenPayload } from '../../domain/auth-user.entity';
 import {
@@ -26,6 +31,10 @@ export interface AuthTokensResponse {
   };
 }
 
+function sha256(input: string): string {
+  return createHash('sha256').update(input).digest('hex');
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -42,9 +51,8 @@ export class AuthService {
     if (!account) {
       throw new UnauthorizedException('Credenciales inválidas.');
     }
-    if (!account.isActive) {
-      throw new ForbiddenDomainError('Usuario inactivo. Contacte al departamento de Nómina/TI.');
-    }
+
+    this.assertAccountUsable(account);
 
     const passwordValid = await this.hasher.compare(password, account.passwordHash);
     if (!passwordValid) {
@@ -52,6 +60,65 @@ export class AuthService {
     }
 
     return this.issueTokensAndPersistSession(account, true);
+  }
+
+  async register(email: string, password: string) {
+    const normalized = email.trim().toLowerCase();
+    const exists = await this.authRepo.emailExists(normalized);
+    if (exists) {
+      throw new ConflictDomainError('Ya existe una cuenta con este correo electrónico.');
+    }
+
+    const passwordHash = await this.hasher.hash(password);
+    await this.authRepo.createAccount({
+      email: normalized,
+      passwordHash,
+      status: 'PENDING',
+    });
+
+    return {
+      message:
+        'Cuenta creada correctamente. Queda pendiente de aprobación por el webmaster.',
+    };
+  }
+
+  async forgotPassword(email: string) {
+    const normalized = email.trim().toLowerCase();
+    const account = await this.authRepo.findByEmail(normalized);
+
+    if (!account) {
+      // No revelar si el correo existe o no.
+      return {
+        message: 'Si el correo está registrado, recibirás un enlace de recuperación.',
+      };
+    }
+
+    const token = randomBytes(32).toString('hex');
+    const tokenHash = sha256(token);
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hora
+
+    await this.authRepo.setResetPasswordToken(account.id, tokenHash, expiresAt);
+
+    // TODO: integrar proveedor de correo (Resend/SendGrid/SMTP) para enviar el enlace.
+    // En modo desarrollo se devuelve el token para poder probar el flujo.
+    return {
+      message: 'Se generó un enlace de recuperación (válido por 1 hora).',
+      resetToken: token,
+    };
+  }
+
+  async resetPassword(token: string, newPassword: string) {
+    const tokenHash = sha256(token);
+    const account = await this.authRepo.findByResetPasswordToken(tokenHash);
+
+    if (!account) {
+      throw new ValidationDomainError('El enlace de recuperación es inválido o ha expirado.');
+    }
+
+    const passwordHash = await this.hasher.hash(newPassword);
+    await this.authRepo.updatePassword(account.id, passwordHash);
+
+    return { message: 'Contraseña restablecida correctamente.' };
   }
 
   async refresh(refreshToken: string): Promise<AuthTokensResponse> {
@@ -65,9 +132,11 @@ export class AuthService {
     }
 
     const account = await this.authRepo.findById(payload.sub);
-    if (!account || !account.isActive || !account.refreshTokenHash) {
+    if (!account || !account.refreshTokenHash) {
       throw new UnauthorizedException('Sesión inválida o revocada.');
     }
+
+    this.assertAccountUsable(account);
 
     const tokenMatches = await this.hasher.compare(refreshToken, account.refreshTokenHash);
     if (!tokenMatches) {
@@ -83,7 +152,7 @@ export class AuthService {
 
   async getProfile(userId: string) {
     const account = await this.authRepo.findById(userId);
-    if (!account || !account.isActive) {
+    if (!account || account.status !== 'ACTIVE') {
       throw new UnauthorizedException('Usuario no disponible.');
     }
 
@@ -99,6 +168,17 @@ export class AuthService {
       employee: account.employee,
       managedDepartmentIds: account.managedDepartmentIds,
     };
+  }
+
+  private assertAccountUsable(account: AuthAccount): void {
+    if (account.status === 'PENDING') {
+      throw new ForbiddenDomainError(
+        'Tu cuenta está pendiente de aprobación por el webmaster.',
+      );
+    }
+    if (account.status === 'BLOCKED') {
+      throw new ForbiddenDomainError('Tu cuenta está bloqueada. Contacta al webmaster.');
+    }
   }
 
   private async issueTokensAndPersistSession(

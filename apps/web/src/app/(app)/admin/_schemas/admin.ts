@@ -4,7 +4,7 @@ export const userSchema = z.object({
   id: z.string(),
   email: z.string(),
   role: z.enum(['ADMIN', 'AREA_MANAGER', 'EMPLOYEE']),
-  isActive: z.boolean(),
+  status: z.enum(['PENDING', 'ACTIVE', 'BLOCKED']),
   employeeId: z.string().nullable(),
   managedDepartmentIds: z.array(z.string()),
   createdAt: z.string(),
@@ -52,4 +52,20 @@ export const createUserSchema = z.object({
   email: z.string().trim().email('Correo inválido.'),
   password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.'),
   role: z.enum(['ADMIN', 'AREA_MANAGER', 'EMPLOYEE']),
+});
+
+export const updateUserStatusSchema = z.object({
+  status: z.enum(['PENDING', 'ACTIVE', 'BLOCKED']),
+});
+
+export const updateUserRoleSchema = z.object({
+  role: z.enum(['ADMIN', 'AREA_MANAGER', 'EMPLOYEE']),
+});
+
+export const resetUserPasswordSchema = z.object({
+  newPassword: z
+    .string()
+    .min(8, 'La contraseña debe tener al menos 8 caracteres.')
+    .regex(/[A-Z]/, 'Debe incluir al menos una mayúscula.')
+    .regex(/[0-9]/, 'Debe incluir al menos un número.'),
 });

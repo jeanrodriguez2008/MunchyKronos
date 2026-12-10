@@ -1,4 +1,5 @@
 import { AuthAccount } from '../../domain/auth-user.entity';
+import { UserStatus } from '../../../shared/domain/user-status';
 
 export const AUTH_REPOSITORY_PORT = Symbol('AUTH_REPOSITORY_PORT');
 
@@ -10,4 +11,17 @@ export interface AuthRepositoryPort {
     refreshTokenHash: string | null,
     lastLoginAt?: Date,
   ): Promise<void>;
+  createAccount(input: {
+    email: string;
+    passwordHash: string;
+    status: UserStatus;
+  }): Promise<AuthAccount>;
+  emailExists(email: string): Promise<boolean>;
+  setResetPasswordToken(
+    userId: string,
+    tokenHash: string | null,
+    expiresAt: Date | null,
+  ): Promise<void>;
+  findByResetPasswordToken(tokenHash: string): Promise<AuthAccount | null>;
+  updatePassword(userId: string, passwordHash: string): Promise<void>;
 }

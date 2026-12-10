@@ -1,3 +1,4 @@
+import { UserStatus } from '../../shared/domain/user-status';
 import { UserRole } from '../../shared/security/permissions.constants';
 
 export interface DepartmentEntity {
@@ -50,7 +51,7 @@ export interface UserEntity {
   grantedPermissions: string[];
   revokedPermissions: string[];
   effectivePermissions: string[];
-  isActive: boolean;
+  status: UserStatus;
   lastLoginAt: Date | null;
   employeeId: string | null;
   managedDepartmentIds: string[];

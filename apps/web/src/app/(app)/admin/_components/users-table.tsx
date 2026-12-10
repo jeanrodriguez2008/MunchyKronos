@@ -1,4 +1,3 @@
-import { Badge } from '@/components/ui/badge';
 import {
   Card,
   CardContent,
@@ -15,47 +14,53 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { UserRow } from '../_schemas/admin';
+import { UserRowActions } from './user-row-actions';
 
-const ROLE_LABELS: Record<string, string> = {
-  ADMIN: 'Administrador',
-  AREA_MANAGER: 'Responsable de área',
-  EMPLOYEE: 'Trabajador',
-};
-
-export function UsersTable({ users }: { users: UserRow[] }) {
+export function UsersTable({
+  users,
+  currentUserId,
+}: {
+  users: UserRow[];
+  currentUserId: string;
+}) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Usuarios</CardTitle>
-        <CardDescription>Cuentas de acceso y roles del sistema</CardDescription>
+        <CardTitle>Gestión de usuarios</CardTitle>
+        <CardDescription>
+          Aprobar, asignar roles, bloquear, resetear claves y eliminar cuentas.
+        </CardDescription>
       </CardHeader>
       <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Correo</TableHead>
-              <TableHead>Rol</TableHead>
-              <TableHead>Ficha vinculada</TableHead>
-              <TableHead>Estado</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {users.map((u) => (
-              <TableRow key={u.id}>
-                <TableCell className="font-medium">{u.email}</TableCell>
-                <TableCell>{ROLE_LABELS[u.role] ?? u.role}</TableCell>
-                <TableCell>{u.employeeId ? 'Sí' : '—'}</TableCell>
-                <TableCell>
-                  {u.isActive ? (
-                    <Badge variant="success">Activo</Badge>
-                  ) : (
-                    <Badge variant="secondary">Inactivo</Badge>
-                  )}
-                </TableCell>
+        {users.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No hay usuarios registrados.</p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Correo</TableHead>
+                <TableHead>Ficha vinculada</TableHead>
+                <TableHead>Estado · Rol · Acciones</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {users.map((u) => (
+                <TableRow key={u.id}>
+                  <TableCell className="font-medium">
+                    {u.email}
+                    {u.id === currentUserId ? (
+                      <span className="ml-2 text-xs text-muted-foreground">(tú)</span>
+                    ) : null}
+                  </TableCell>
+                  <TableCell>{u.employeeId ? 'Sí' : '—'}</TableCell>
+                  <TableCell>
+                    <UserRowActions user={u} isSelf={u.id === currentUserId} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </CardContent>
     </Card>
   );

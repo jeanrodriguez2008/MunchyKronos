@@ -12,6 +12,7 @@ import {
   NotFoundDomainError,
   ValidationDomainError,
 } from '../../../shared/domain/domain.error';
+import { UserStatus } from '../../../shared/domain/user-status';
 import {
   AuthenticatedUser,
   canAccessDepartment,
@@ -316,7 +317,7 @@ export class UsersService {
       role?: UserRole;
       grantedPermissions?: string[];
       revokedPermissions?: string[];
-      isActive?: boolean;
+      status?: UserStatus;
       employeeId?: string | null;
       managedDepartmentIds?: string[];
       reason?: string;
@@ -326,8 +327,8 @@ export class UsersService {
     if (!existing) {
       throw new NotFoundDomainError('Usuario no encontrado.');
     }
-    if (actor.userId === id && input.isActive === false) {
-      throw new ValidationDomainError('No puede desactivar su propio usuario administrador.');
+    if (actor.userId === id && input.status === 'BLOCKED') {
+      throw new ValidationDomainError('No puede bloquear su propio usuario administrador.');
     }
 
     const updated = await this.usersRepo.updateUser(id, input);
@@ -340,14 +341,14 @@ export class UsersService {
       reason: input.reason ?? null,
       previousState: {
         role: existing.role,
-        isActive: existing.isActive,
+        status: existing.status,
         grantedPermissions: existing.grantedPermissions,
         revokedPermissions: existing.revokedPermissions,
         managedDepartmentIds: existing.managedDepartmentIds,
       },
       newState: {
         role: updated.role,
-        isActive: updated.isActive,
+        status: updated.status,
         grantedPermissions: updated.grantedPermissions,
         revokedPermissions: updated.revokedPermissions,
         managedDepartmentIds: updated.managedDepartmentIds,
@@ -355,6 +356,78 @@ export class UsersService {
     });
 
     return updated;
+  }
+
+  async setUserStatus(
+    actor: AuthenticatedUser,
+    id: string,
+    status: UserStatus,
+    reason?: string,
+  ) {
+    const existing = await this.usersRepo.findUserById(id);
+    if (!existing) {
+      throw new NotFoundDomainError('Usuario no encontrado.');
+    }
+    if (actor.userId === id && status === 'BLOCKED') {
+      throw new ValidationDomainError('No puede bloquear su propia cuenta de administrador.');
+    }
+
+    const updated = await this.usersRepo.updateUserStatus(id, status);
+    await this.auditLogger.record({
+      actorId: actor.userId,
+      actorRole: actor.role,
+      action: 'USER_STATUS_UPDATED',
+      entityType: 'User',
+      entityId: id,
+      reason: reason ?? null,
+      previousState: { status: existing.status },
+      newState: { status: updated.status },
+    });
+
+    return updated;
+  }
+
+  async resetUserPassword(actor: AuthenticatedUser, id: string, newPassword: string) {
+    const existing = await this.usersRepo.findUserById(id);
+    if (!existing) {
+      throw new NotFoundDomainError('Usuario no encontrado.');
+    }
+
+    const passwordHash = await this.hasher.hash(newPassword);
+    await this.usersRepo.updateUserPassword(id, passwordHash);
+
+    await this.auditLogger.record({
+      actorId: actor.userId,
+      actorRole: actor.role,
+      action: 'USER_PASSWORD_RESET',
+      entityType: 'User',
+      entityId: id,
+      reason: 'Restablecimiento de contraseña por el webmaster.',
+    });
+
+    return { message: 'Contraseña restablecida correctamente.' };
+  }
+
+  async deleteUser(actor: AuthenticatedUser, id: string) {
+    const existing = await this.usersRepo.findUserById(id);
+    if (!existing) {
+      throw new NotFoundDomainError('Usuario no encontrado.');
+    }
+    if (actor.userId === id) {
+      throw new ValidationDomainError('No puede eliminar su propia cuenta.');
+    }
+
+    await this.usersRepo.deleteUser(id);
+    await this.auditLogger.record({
+      actorId: actor.userId,
+      actorRole: actor.role,
+      action: 'USER_DELETED',
+      entityType: 'User',
+      entityId: id,
+      previousState: { email: existing.email, role: existing.role },
+    });
+
+    return { message: 'Usuario eliminado correctamente.' };
   }
 
   // ==========================================

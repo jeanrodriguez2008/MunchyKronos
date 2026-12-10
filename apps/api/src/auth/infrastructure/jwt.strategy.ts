@@ -27,7 +27,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
   async validate(payload: JwtTokenPayload): Promise<AuthenticatedUser> {
     const account = await this.authRepo.findById(payload.sub);
-    if (!account || !account.isActive) {
+    if (!account || account.status !== 'ACTIVE') {
       throw new UnauthorizedException('Cuenta inactiva o inexistente.');
     }
 

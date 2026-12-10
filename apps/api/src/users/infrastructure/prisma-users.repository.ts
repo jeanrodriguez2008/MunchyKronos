@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
+import { UserStatus } from '../../shared/domain/user-status';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import {
   resolveEffectivePermissions,
@@ -264,7 +265,9 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
           ...(input.revokedPermissions !== undefined
             ? { revokedPermissions: input.revokedPermissions }
             : {}),
-          ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+          ...(input.status !== undefined
+            ? { status: input.status as 'PENDING' | 'ACTIVE' | 'BLOCKED' }
+            : {}),
         },
       });
 
@@ -303,6 +306,48 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
     });
 
     return this.mapUser(updated);
+  }
+
+  async updateUserStatus(id: string, status: UserStatus): Promise<UserEntity> {
+    const updated = await this.prisma.user.update({
+      where: { id },
+      data: {
+        status: status as 'PENDING' | 'ACTIVE' | 'BLOCKED',
+        ...(status === 'BLOCKED' ? { refreshTokenHash: null } : {}),
+      },
+      include: {
+        employee: { select: { id: true } },
+        managedDepartments: { select: { departmentId: true } },
+      },
+    });
+
+    return this.mapUser(updated);
+  }
+
+  async updateUserPassword(id: string, passwordHash: string): Promise<void> {
+    await this.prisma.user.update({
+      where: { id },
+      data: {
+        passwordHash,
+        refreshTokenHash: null,
+        resetPasswordToken: null,
+        resetPasswordExpiresAt: null,
+      },
+    });
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      // Desvincular ficha de trabajador antes de eliminar.
+      await tx.employee.updateMany({
+        where: { userId: id },
+        data: { userId: null },
+      });
+
+      await tx.departmentManager.deleteMany({ where: { userId: id } });
+
+      await tx.user.delete({ where: { id } });
+    });
   }
 
   async listAuditLogs(
@@ -419,9 +464,9 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
     id: string;
     email: string;
     role: string;
+    status: string;
     grantedPermissions: string[];
     revokedPermissions: string[];
-    isActive: boolean;
     lastLoginAt: Date | null;
     createdAt: Date;
     updatedAt: Date;
@@ -440,7 +485,7 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
         r.grantedPermissions,
         r.revokedPermissions,
       ),
-      isActive: r.isActive,
+      status: r.status as UserStatus,
       lastLoginAt: r.lastLoginAt,
       employeeId: r.employee?.id ?? null,
       managedDepartmentIds: r.managedDepartments.map((m) => m.departmentId),

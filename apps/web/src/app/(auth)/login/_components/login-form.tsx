@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -53,6 +54,18 @@ export function LoginForm() {
           'Iniciar sesión'
         )}
       </Button>
+
+      <div className="flex flex-col items-center gap-2 pt-2 text-sm">
+        <Link href="/forgot-password" className="text-muted-foreground hover:text-primary hover:underline">
+          ¿Olvidaste tu contraseña?
+        </Link>
+        <p className="text-muted-foreground">
+          ¿No tienes cuenta?{' '}
+          <Link href="/register" className="font-medium text-primary hover:underline">
+            Regístrate
+          </Link>
+        </p>
+      </div>
     </form>
   );
 }

@@ -35,7 +35,7 @@ export default async function AdminPage() {
 
       <div className="grid gap-6 xl:grid-cols-2">
         <CreateUserForm />
-        <UsersTable users={users} />
+        <UsersTable users={users} currentUserId={session.id} />
       </div>
 
       <DepartmentsTable departments={departments} />

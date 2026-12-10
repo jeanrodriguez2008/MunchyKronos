@@ -53,7 +53,23 @@ async function main() {
       email: adminEmail,
       passwordHash,
       role: Role.ADMIN,
-      isActive: true,
+      status: 'ACTIVE',
+    },
+  });
+
+  // 3.1 Webmaster (gestión de usuarios)
+  const webmasterEmail = 'webmaster@munchy.com';
+  const webmasterPassword = process.env.SEED_WEBMASTER_PASSWORD ?? 'Webmaster2026*';
+  const webmasterHash = await bcrypt.hash(webmasterPassword, 12);
+
+  await prisma.user.upsert({
+    where: { email: webmasterEmail },
+    update: {},
+    create: {
+      email: webmasterEmail,
+      passwordHash: webmasterHash,
+      role: Role.ADMIN,
+      status: 'ACTIVE',
     },
   });
 

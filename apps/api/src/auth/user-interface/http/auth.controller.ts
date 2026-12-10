@@ -5,10 +5,16 @@ import { CurrentUser } from '../../../shared/security/decorators/current-user.de
 import { Public } from '../../../shared/security/decorators/public.decorator';
 import { AuthService } from '../../application/use-cases/auth.service';
 import {
+  ForgotPasswordDto,
+  forgotPasswordSchema,
   LoginDto,
   loginSchema,
   RefreshTokenDto,
   refreshTokenSchema,
+  RegisterDto,
+  registerSchema,
+  ResetPasswordDto,
+  resetPasswordSchema,
 } from './dto/auth.dto';
 
 @Controller('auth')
@@ -20,6 +26,26 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   login(@Body(new ZodValidationPipe(loginSchema)) dto: LoginDto) {
     return this.authService.login(dto.email, dto.password);
+  }
+
+  @Public()
+  @Post('register')
+  register(@Body(new ZodValidationPipe(registerSchema)) dto: RegisterDto) {
+    return this.authService.register(dto.email, dto.password);
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  forgotPassword(@Body(new ZodValidationPipe(forgotPasswordSchema)) dto: ForgotPasswordDto) {
+    return this.authService.forgotPassword(dto.email);
+  }
+
+  @Public()
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  resetPassword(@Body(new ZodValidationPipe(resetPasswordSchema)) dto: ResetPasswordDto) {
+    return this.authService.resetPassword(dto.token, dto.newPassword);
   }
 
   @Public()

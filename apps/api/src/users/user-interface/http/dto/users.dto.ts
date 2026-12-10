@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { USER_STATUSES } from '../../../../shared/domain/user-status';
 import { USER_ROLES } from '../../../../shared/security/permissions.constants';
 
 export const createDepartmentSchema = z.object({
@@ -73,12 +74,27 @@ export const updateUserSchema = z.object({
   role: z.enum(USER_ROLES).optional(),
   grantedPermissions: z.array(z.string()).optional(),
   revokedPermissions: z.array(z.string()).optional(),
-  isActive: z.boolean().optional(),
+  status: z.enum(USER_STATUSES).optional(),
   employeeId: z.string().nullable().optional(),
   managedDepartmentIds: z.array(z.string()).optional(),
   reason: z.string().max(300).optional(),
 });
 export type UpdateUserDto = z.infer<typeof updateUserSchema>;
+
+export const updateUserStatusSchema = z.object({
+  status: z.enum(USER_STATUSES),
+  reason: z.string().max(300).optional(),
+});
+export type UpdateUserStatusDto = z.infer<typeof updateUserStatusSchema>;
+
+export const resetUserPasswordSchema = z.object({
+  newPassword: z
+    .string()
+    .min(8, 'La contraseña debe tener al menos 8 caracteres.')
+    .regex(/[A-Z]/, 'Debe incluir al menos una mayúscula.')
+    .regex(/[0-9]/, 'Debe incluir al menos un número.'),
+});
+export type ResetUserPasswordDto = z.infer<typeof resetUserPasswordSchema>;
 
 export const auditLogQuerySchema = z.object({
   entityType: z.string().optional(),

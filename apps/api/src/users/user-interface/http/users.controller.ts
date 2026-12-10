@@ -38,6 +38,10 @@ import {
   updatePositionSchema,
   UpdateUserDto,
   updateUserSchema,
+  UpdateUserStatusDto,
+  updateUserStatusSchema,
+  ResetUserPasswordDto,
+  resetUserPasswordSchema,
 } from './dto/users.dto';
 
 @Controller('departments')
@@ -194,6 +198,35 @@ export class UsersController {
     @Body(new ZodValidationPipe(updateUserSchema)) dto: UpdateUserDto,
   ) {
     return this.usersService.updateUser(actor, id, dto);
+  }
+
+  @Patch(':id/status')
+  @RequirePermissions(PERMISSIONS.USER_MANAGE)
+  updateStatus(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(updateUserStatusSchema)) dto: UpdateUserStatusDto,
+  ) {
+    return this.usersService.setUserStatus(actor, id, dto.status, dto.reason);
+  }
+
+  @Post(':id/reset-password')
+  @RequirePermissions(PERMISSIONS.USER_MANAGE)
+  resetPassword(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(resetUserPasswordSchema)) dto: ResetUserPasswordDto,
+  ) {
+    return this.usersService.resetUserPassword(actor, id, dto.newPassword);
+  }
+
+  @Delete(':id')
+  @RequirePermissions(PERMISSIONS.USER_MANAGE)
+  delete(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return this.usersService.deleteUser(actor, id);
   }
 }
 

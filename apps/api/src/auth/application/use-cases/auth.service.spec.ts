@@ -15,7 +15,7 @@ describe('AuthService', () => {
     role: 'AREA_MANAGER',
     grantedPermissions: [],
     revokedPermissions: [],
-    isActive: true,
+    status: 'ACTIVE',
     refreshTokenHash: 'hashed-rt',
     employee: {
       id: 'emp-1',
@@ -34,6 +34,11 @@ describe('AuthService', () => {
       findByEmail: jest.fn().mockResolvedValue(sampleAccount),
       findById: jest.fn().mockResolvedValue(sampleAccount),
       updateSessionTokens: jest.fn().mockResolvedValue(undefined),
+      createAccount: jest.fn().mockResolvedValue(sampleAccount),
+      emailExists: jest.fn().mockResolvedValue(false),
+      setResetPasswordToken: jest.fn().mockResolvedValue(undefined),
+      findByResetPasswordToken: jest.fn().mockResolvedValue(null),
+      updatePassword: jest.fn().mockResolvedValue(undefined),
       ...overrides,
     };
     const hasher: PasswordHasherPort = {
@@ -71,7 +76,7 @@ describe('AuthService', () => {
 
   it('rechaza usuarios inactivos con ForbiddenDomainError', async () => {
     const { service } = makeService({
-      findByEmail: jest.fn().mockResolvedValue({ ...sampleAccount, isActive: false }),
+      findByEmail: jest.fn().mockResolvedValue({ ...sampleAccount, status: 'BLOCKED' }),
     });
 
     await expect(service.login('manager@munchy.com.ve', 'secret123')).rejects.toThrow(

@@ -1,3 +1,4 @@
+import { UserStatus } from '../../shared/domain/user-status';
 import { UserRole } from '../../shared/security/permissions.constants';
 
 export interface AuthAccount {
@@ -7,7 +8,7 @@ export interface AuthAccount {
   role: UserRole;
   grantedPermissions: string[];
   revokedPermissions: string[];
-  isActive: boolean;
+  status: UserStatus;
   refreshTokenHash: string | null;
   employee: {
     id: string;
