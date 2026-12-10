@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -45,11 +46,17 @@ export function Sidebar({ user }: { user: SessionUser }) {
     <>
       {/* Sidebar escritorio */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r bg-card lg:flex">
-        <div className="flex h-14 items-center gap-2 border-b px-4">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <CalendarClock className="size-4" />
+        <div className="flex h-14 items-center border-b px-4">
+          <div className="relative h-9 w-full max-w-[10rem]">
+            <Image
+              src="/logo.jpeg"
+              alt="MunchyKronos"
+              fill
+              priority
+              sizes="160px"
+              className="object-contain object-left"
+            />
           </div>
-          <span className="font-semibold">MunchyKronos</span>
         </div>
 
         <nav className="flex-1 space-y-1 p-3">
@@ -93,10 +100,16 @@ export function Sidebar({ user }: { user: SessionUser }) {
       {/* Barra superior móvil */}
       <div className="sticky top-0 z-30 border-b bg-card lg:hidden">
         <div className="flex h-14 items-center gap-2 px-4">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <CalendarClock className="size-4" />
+          <div className="relative h-9 w-40">
+            <Image
+              src="/logo.jpeg"
+              alt="MunchyKronos"
+              fill
+              priority
+              sizes="160px"
+              className="object-contain object-left"
+            />
           </div>
-          <span className="font-semibold">MunchyKronos</span>
           <span className="ml-auto text-xs text-muted-foreground">{ROLE_LABELS[user.role]}</span>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-2 pb-2">

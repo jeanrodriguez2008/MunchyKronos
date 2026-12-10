@@ -1,6 +1,7 @@
+import Image from 'next/image';
 import { redirect } from 'next/navigation';
-import { CalendarClock } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
+import { Footer } from '@/components/footer';
 import { getSession } from '@/lib/auth';
 import { LoginForm } from './_components/login-form';
 
@@ -9,21 +10,28 @@ export default async function LoginPage() {
   if (session) redirect('/dashboard');
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="items-center gap-3 text-center">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <CalendarClock className="size-6" />
-          </div>
-          <div className="space-y-1">
-            <CardTitle className="text-xl">MunchyKronos</CardTitle>
+    <main className="flex min-h-screen flex-col bg-muted/40">
+      <div className="flex flex-1 items-center justify-center p-4">
+        <Card className="w-full max-w-sm">
+          <CardHeader className="items-center gap-4 text-center">
+            <div className="relative h-10 w-full max-w-[16rem]">
+              <Image
+                src="/logo.jpeg"
+                alt="MunchyKronos"
+                fill
+                priority
+                sizes="256px"
+                className="object-contain"
+              />
+            </div>
             <CardDescription>Nómina · Alimentos Munchy, C.A.</CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <LoginForm />
-        </CardContent>
-      </Card>
+          </CardHeader>
+          <CardContent>
+            <LoginForm />
+          </CardContent>
+        </Card>
+      </div>
+      <Footer />
     </main>
   );
 }

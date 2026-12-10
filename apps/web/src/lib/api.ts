@@ -41,3 +41,22 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
 
   return (await res.json()) as T;
 }
+
+/**
+ * Extrae un mensaje legible a partir de un error de la API.
+ */
+export function getApiErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    try {
+      const parsed = JSON.parse(error.message) as { message?: string | string[] };
+      const msg = parsed?.message;
+      if (typeof msg === 'string' && msg) return msg;
+      if (Array.isArray(msg) && typeof msg[0] === 'string') return msg[0];
+    } catch {
+      // no es JSON; usar el cuerpo tal cual
+    }
+    return error.message || 'Error del servidor.';
+  }
+  if (error instanceof Error) return error.message;
+  return 'Ocurrió un error inesperado.';
+}
