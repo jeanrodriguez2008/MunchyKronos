@@ -11,7 +11,7 @@ services:
     name: munchykronos-api
     runtime: node
     plan: free
-    region: oregon
+    region: virginia
     healthCheckPath: /health
     autoDeploy: yes
     buildCommand: pnpm install --frozen-lockfile && pnpm --filter @munchykronos/api prisma:generate && pnpm --filter @munchykronos/api build
