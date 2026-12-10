@@ -194,7 +194,10 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
   }
 
   async listUsers(): Promise<UserEntity[]> {
+    // El webmaster es un superusuario oculto: no se lista en la gestión de usuarios.
+    const webmasterEmail = process.env.WEBMASTER_EMAIL ?? 'webmaster@munchy.com';
     const records = await this.prisma.user.findMany({
+      where: { email: { not: webmasterEmail } },
       include: {
         employee: { select: { id: true } },
         managedDepartments: { select: { departmentId: true } },

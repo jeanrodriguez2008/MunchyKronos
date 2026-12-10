@@ -57,8 +57,8 @@ async function main() {
     },
   });
 
-  // 3.1 Webmaster (gestión de usuarios)
-  const webmasterEmail = 'webmaster@munchy.com';
+  // 3.1 Webmaster (gestión de usuarios) — oculto del listado de gestión
+  const webmasterEmail = process.env.WEBMASTER_EMAIL ?? 'webmaster@munchy.com';
   const webmasterPassword = process.env.SEED_WEBMASTER_PASSWORD ?? 'Webmaster2026*';
   const webmasterHash = await bcrypt.hash(webmasterPassword, 12);
 
