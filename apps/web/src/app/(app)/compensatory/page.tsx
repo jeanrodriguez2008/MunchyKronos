@@ -1,7 +1,13 @@
 import { getSession } from '@/lib/auth';
-import { getBalance, listEmployees, listWorkRecords } from './_services/compensatory';
+import {
+  getBalance,
+  getDepartmentSummary,
+  listEmployees,
+  listWorkRecords,
+} from './_services/compensatory';
 import { BalanceCards } from './_components/balance-cards';
 import { CertifyForm } from './_components/certify-form';
+import { DepartmentSummary } from './_components/department-summary';
 import { WorkRecordsTable } from './_components/work-records-table';
 
 export default async function CompensatoryPage() {
@@ -47,9 +53,10 @@ export default async function CompensatoryPage() {
     );
   }
 
-  const [records, employees] = await Promise.all([
+  const [records, employees, summary] = await Promise.all([
     listWorkRecords(),
     listEmployees().catch(() => []),
+    getDepartmentSummary().catch(() => null),
   ]);
 
   return (
@@ -61,6 +68,7 @@ export default async function CompensatoryPage() {
         </p>
       </header>
 
+      {summary ? <DepartmentSummary summary={summary} /> : null}
       {canCertify ? <CertifyForm employees={employees} /> : null}
       <WorkRecordsTable records={records} canVoid={canVoid} />
     </div>

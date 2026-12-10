@@ -71,6 +71,26 @@ export const certifySchema = z.object({
   justification: z.string().min(5, 'Justificación mínima de 5 caracteres.').max(400),
 });
 
+export const departmentWorkerSchema = z.object({
+  employeeId: z.string(),
+  employeeCode: z.string(),
+  fullName: z.string(),
+  totalEarned: z.number(),
+  totalUsed: z.number(),
+  availableBalance: z.number(),
+  hasOverdue: z.boolean(),
+});
+
+export const departmentSummarySchema = z.object({
+  totalGenerated: z.number(),
+  totalUsed: z.number(),
+  totalAvailable: z.number(),
+  pendingEnjoymentCount: z.number(),
+  overdueCount: z.number(),
+  workers: z.array(departmentWorkerSchema),
+});
+export type DepartmentSummary = z.infer<typeof departmentSummarySchema>;
+
 export const voidSchema = z.object({
   reason: z.string().min(5, 'Motivo mínimo de 5 caracteres.').max(400),
 });

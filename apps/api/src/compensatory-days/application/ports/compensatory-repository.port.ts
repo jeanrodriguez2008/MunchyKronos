@@ -19,12 +19,35 @@ export interface WorkRecordFilter {
   to?: Date;
 }
 
+export interface DepartmentCompensatoryWorker {
+  employeeId: string;
+  employeeCode: string;
+  fullName: string;
+  totalEarned: number;
+  totalUsed: number;
+  availableBalance: number;
+  hasOverdue: boolean;
+}
+
+export interface DepartmentCompensatorySummary {
+  totalGenerated: number;
+  totalUsed: number;
+  totalAvailable: number;
+  pendingEnjoymentCount: number;
+  overdueCount: number;
+  workers: DepartmentCompensatoryWorker[];
+}
+
 export interface CompensatoryRepositoryPort {
   getEmployeeContext(employeeId: string): Promise<{
     id: string;
     departmentId: string;
     isActive: boolean;
   } | null>;
+
+  getDepartmentCompensatorySummary(
+    departmentIds: string[],
+  ): Promise<DepartmentCompensatorySummary>;
 
   isOfficialHoliday(date: Date): Promise<boolean>;
 

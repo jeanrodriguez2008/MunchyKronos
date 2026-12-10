@@ -2,9 +2,11 @@ import { z } from 'zod';
 import { apiFetch } from '@/lib/api';
 import {
   balanceWithLedgerSchema,
+  departmentSummarySchema,
   employeeSchema,
   workRecordSchema,
   type Balance,
+  type DepartmentSummary,
   type Employee,
   type WorkRecord,
 } from '../_schemas/compensatory';
@@ -36,4 +38,9 @@ export async function getBalance(employeeId: string): Promise<Balance> {
 export async function listEmployees(): Promise<Employee[]> {
   const data = await apiFetch<unknown>('/api/v1/employees?onlyActive=true');
   return z.array(employeeSchema).parse(data);
+}
+
+export async function getDepartmentSummary(): Promise<DepartmentSummary> {
+  const data = await apiFetch<unknown>('/api/v1/compensatory-days/department-summary');
+  return departmentSummarySchema.parse(data);
 }

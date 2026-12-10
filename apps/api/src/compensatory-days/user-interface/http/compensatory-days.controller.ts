@@ -46,6 +46,12 @@ export class CompensatoryDaysController {
     return this.service.getBalance(user, employeeId);
   }
 
+  @Get('department-summary')
+  @Roles('ADMIN', 'AREA_MANAGER')
+  getDepartmentSummary(@CurrentUser() user: AuthenticatedUser) {
+    return this.service.getDepartmentSummary(user);
+  }
+
   @Get('records')
   listRecords(
     @CurrentUser() user: AuthenticatedUser,

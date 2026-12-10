@@ -46,6 +46,15 @@ export class CompensatoryDaysService {
     }
 
     const workDate = toUtcMidnight(input.workDate);
+
+    const now = new Date();
+    const hoursSinceWork = (now.getTime() - workDate.getTime()) / 3_600_000;
+    if (hoursSinceWork > 48) {
+      throw new ValidationDomainError(
+        'La jornada de fin de semana o feriado debe registrarse en un lapso no mayor a 48 horas después de realizada.',
+      );
+    }
+
     const [isHoliday, policy] = await Promise.all([
       this.repo.isOfficialHoliday(workDate),
       this.repo.getEffectivePolicy(employee.departmentId),
@@ -158,6 +167,26 @@ export class CompensatoryDaysService {
     }
 
     return this.repo.listWorkRecords(filter);
+  }
+
+  async getDepartmentSummary(actor: AuthenticatedUser) {
+    if (actor.role === 'EMPLOYEE') {
+      throw new ForbiddenDomainError('No tiene acceso al resumen del área.');
+    }
+
+    if (actor.role === 'AREA_MANAGER' && actor.managedDepartmentIds.length === 0) {
+      return {
+        totalGenerated: 0,
+        totalUsed: 0,
+        totalAvailable: 0,
+        pendingEnjoymentCount: 0,
+        overdueCount: 0,
+        workers: [],
+      };
+    }
+
+    const departmentIds = actor.role === 'ADMIN' ? [] : actor.managedDepartmentIds;
+    return this.repo.getDepartmentCompensatorySummary(departmentIds);
   }
 
   listPolicies() {

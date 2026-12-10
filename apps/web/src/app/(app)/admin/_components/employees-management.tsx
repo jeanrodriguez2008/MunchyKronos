@@ -83,7 +83,12 @@ function EmployeeForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
           <Label>Fecha de contratación</Label>
-          <Input name="hireDate" type="date" defaultValue="" required />
+          <Input
+            name="hireDate"
+            type="date"
+            defaultValue={employee?.hireDate ? employee.hireDate.slice(0, 10) : ''}
+            required
+          />
         </div>
         <div className="grid gap-1.5">
           <Label>Tipo de empleo</Label>
@@ -97,7 +102,7 @@ function EmployeeForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
           <Label>Departamento</Label>
-          <Select name="departmentId" required defaultValue="">
+          <Select name="departmentId" required defaultValue={employee?.departmentId ?? ''}>
             <option value="" disabled>
               Selecciona…
             </option>
@@ -110,7 +115,7 @@ function EmployeeForm({
         </div>
         <div className="grid gap-1.5">
           <Label>Cargo</Label>
-          <Select name="positionId" required defaultValue="">
+          <Select name="positionId" required defaultValue={employee?.positionId ?? ''}>
             <option value="" disabled>
               Selecciona…
             </option>

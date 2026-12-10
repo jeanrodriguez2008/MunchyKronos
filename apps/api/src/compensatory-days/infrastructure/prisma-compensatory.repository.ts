@@ -13,6 +13,8 @@ import {
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import {
   CompensatoryRepositoryPort,
+  DepartmentCompensatorySummary,
+  DepartmentCompensatoryWorker,
   WorkRecordFilter,
 } from '../application/ports/compensatory-repository.port';
 import {
@@ -324,6 +326,58 @@ export class PrismaCompensatoryRepository implements CompensatoryRepositoryPort 
     };
   }
 
+  async getDepartmentCompensatorySummary(
+    departmentIds: string[],
+  ): Promise<DepartmentCompensatorySummary> {
+    const deptFilter =
+      departmentIds.length > 0 ? { departmentId: { in: departmentIds } } : {};
+
+    const employees = await this.prisma.employee.findMany({
+      where: { ...deptFilter, isActive: true },
+      include: { compensatoryBalance: true },
+      orderBy: { lastName: 'asc' },
+    });
+
+    const workers: DepartmentCompensatoryWorker[] = employees.map((e) => ({
+      employeeId: e.id,
+      employeeCode: e.employeeCode,
+      fullName: `${e.firstName} ${e.lastName}`,
+      totalEarned: Number(e.compensatoryBalance?.totalEarned ?? 0),
+      totalUsed: Number(e.compensatoryBalance?.totalUsed ?? 0),
+      availableBalance: Number(e.compensatoryBalance?.availableBalance ?? 0),
+      hasOverdue: false,
+    }));
+
+    const overdueSince = subtractBusinessDays(new Date(), 5);
+    const overdueRecords = await this.prisma.compensatoryWorkRecord.findMany({
+      where: {
+        ...deptFilter,
+        status: CompensatoryRecordStatus.CERTIFIED,
+        daysRemaining: { gt: 0 },
+        workDate: { lt: overdueSince },
+      },
+      select: { employeeId: true },
+      distinct: ['employeeId'],
+    });
+
+    const overdueEmployeeIds = new Set(overdueRecords.map((r) => r.employeeId));
+    for (const w of workers) {
+      if (overdueEmployeeIds.has(w.employeeId)) w.hasOverdue = true;
+    }
+
+    workers.sort((a, b) => b.availableBalance - a.availableBalance);
+
+    const round = (n: number) => Math.round(n * 100) / 100;
+    return {
+      totalGenerated: round(workers.reduce((s, w) => s + w.totalEarned, 0)),
+      totalUsed: round(workers.reduce((s, w) => s + w.totalUsed, 0)),
+      totalAvailable: round(workers.reduce((s, w) => s + w.availableBalance, 0)),
+      pendingEnjoymentCount: workers.filter((w) => w.availableBalance > 0).length,
+      overdueCount: overdueEmployeeIds.size,
+      workers,
+    };
+  }
+
   async listBlockedDates(departmentId?: string): Promise<BlockedDateEntity[]> {
     const rows = await this.prisma.blockedDate.findMany({
       where: departmentId
@@ -474,4 +528,15 @@ export class PrismaCompensatoryRepository implements CompensatoryRepositoryPort 
     }
     return CompensatoryMapper.toBalanceDomain(refreshed);
   }
+}
+
+function subtractBusinessDays(date: Date, n: number): Date {
+  const d = new Date(date);
+  let count = 0;
+  while (count < n) {
+    d.setUTCDate(d.getUTCDate() - 1);
+    const day = d.getUTCDay();
+    if (day !== 0 && day !== 6) count++;
+  }
+  return d;
 }
