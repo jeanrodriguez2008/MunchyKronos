@@ -74,6 +74,14 @@ export const payrollAlertRowSchema = z.object({
   alertReasons: z.array(z.string()),
 });
 
+export const ruleViolationDeptSchema = z.object({
+  departmentId: z.string(),
+  departmentName: z.string(),
+  late48hCount: z.number(),
+  overdue5dCount: z.number(),
+  total: z.number(),
+});
+
 export const dashboardSummarySchema = z.object({
   range: z.object({ from: z.string(), to: z.string() }),
   absenteeism: z.object({
@@ -103,6 +111,10 @@ export const dashboardSummarySchema = z.object({
     byDepartment: z.array(departmentSlaSchema),
   }),
   payrollAlerts: z.array(payrollAlertRowSchema),
+  ruleViolations: z.object({
+    byDepartment: z.array(ruleViolationDeptSchema),
+    top5: z.array(ruleViolationDeptSchema),
+  }),
 });
 
 export type DashboardSummary = z.infer<typeof dashboardSummarySchema>;

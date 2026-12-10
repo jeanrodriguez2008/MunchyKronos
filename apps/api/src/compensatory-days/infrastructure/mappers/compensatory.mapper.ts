@@ -47,6 +47,7 @@ export class CompensatoryMapper {
       row.hoursWorked !== null ? Number(row.hoursWorked) : null,
       row.justification,
       row.status as CompensatoryRecordStatus,
+      row.registeredLate,
       row.expiresAt,
       row.certifiedById,
       row.certifiedAt,

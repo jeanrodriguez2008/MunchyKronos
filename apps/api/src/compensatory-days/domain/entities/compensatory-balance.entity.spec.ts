@@ -40,6 +40,7 @@ describe('CompensatoryBalanceEntity & CompensatoryWorkRecordEntity', () => {
       8,
       'Inventario general',
       'CERTIFIED',
+      false,
       null,
       'mgr-1',
       new Date(),

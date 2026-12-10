@@ -256,6 +256,7 @@ model CompensatoryWorkRecord {
   hoursWorked   Decimal?                 @db.Decimal(4, 2)
   justification String
   status        CompensatoryRecordStatus @default(CERTIFIED)
+  registeredLate Boolean                 @default(false) // registrado fuera del lapso de 48h
   expiresAt     DateTime?                @db.Date
   certifiedById String
   certifiedAt   DateTime                 @default(now())

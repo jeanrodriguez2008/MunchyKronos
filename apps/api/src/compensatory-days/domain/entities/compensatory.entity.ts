@@ -96,6 +96,7 @@ export class CompensatoryWorkRecordEntity {
     public readonly hoursWorked: number | null,
     public readonly justification: string,
     public status: CompensatoryRecordStatus,
+    public readonly registeredLate: boolean,
     public readonly expiresAt: Date | null,
     public readonly certifiedById: string,
     public readonly certifiedAt: Date,

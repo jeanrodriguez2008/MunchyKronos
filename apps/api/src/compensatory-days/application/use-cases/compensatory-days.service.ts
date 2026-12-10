@@ -49,11 +49,7 @@ export class CompensatoryDaysService {
 
     const now = new Date();
     const hoursSinceWork = (now.getTime() - workDate.getTime()) / 3_600_000;
-    if (hoursSinceWork > 48) {
-      throw new ValidationDomainError(
-        'La jornada de fin de semana o feriado debe registrarse en un lapso no mayor a 48 horas después de realizada.',
-      );
-    }
+    const registeredLate = hoursSinceWork > 48;
 
     const [isHoliday, policy] = await Promise.all([
       this.repo.isOfficialHoliday(workDate),
@@ -70,6 +66,7 @@ export class CompensatoryDaysService {
       justification: input.justification,
       certifiedById: actor.userId,
       isOfficialHoliday: isHoliday,
+      registeredLate,
       policy,
     });
 

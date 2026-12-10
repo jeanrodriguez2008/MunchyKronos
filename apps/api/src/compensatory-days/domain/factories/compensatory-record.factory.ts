@@ -23,6 +23,7 @@ export interface CreateCompensatoryRecordProps {
   justification: string;
   certifiedById: string;
   isOfficialHoliday: boolean;
+  registeredLate?: boolean;
   policy: Pick<CompensatoryPolicyEntity, 'expiryDays' | 'allowHalfDay'> | null;
 }
 
@@ -74,6 +75,7 @@ export class CompensatoryRecordFactory {
       props.hoursWorked ?? null,
       props.justification.trim(),
       'CERTIFIED',
+      props.registeredLate ?? false,
       expiresAt,
       props.certifiedById,
       new Date(),

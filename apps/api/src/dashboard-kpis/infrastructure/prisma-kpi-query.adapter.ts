@@ -16,6 +16,7 @@ import {
   PayrollAlertRow,
   PayrollExportRow,
   ReasonDistributionItem,
+  RuleViolationDeptItem,
   TrendBucketItem,
   WeekdayIncidenceItem,
 } from '../application/ports/kpi-query.port';
@@ -94,6 +95,50 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
         },
       }),
     ]);
+
+    // Registros vencidos (>5 días hábiles sin disfrutar) — estado actual.
+    const overdueSince = subtractBusinessDays(new Date(), 5);
+    const overdueRecords = await this.prisma.compensatoryWorkRecord.findMany({
+      where: {
+        status: CompensatoryRecordStatus.CERTIFIED,
+        daysRemaining: { gt: 0 },
+        workDate: { lt: overdueSince },
+        ...(filter.departmentIds
+          ? { departmentId: { in: filter.departmentIds } }
+          : filter.departmentId
+            ? { departmentId: filter.departmentId }
+            : {}),
+      },
+      select: { employeeId: true, departmentId: true },
+    });
+
+    // Incumplimientos: registros fuera de 48h (registeredLate) y vencidos >5 días.
+    const lateByDept = new Map<string, number>();
+    for (const c of compRecords) {
+      if (c.registeredLate) {
+        lateByDept.set(c.departmentId, (lateByDept.get(c.departmentId) ?? 0) + 1);
+      }
+    }
+    const overdueByDept = new Map<string, Set<string>>();
+    for (const r of overdueRecords) {
+      if (!overdueByDept.has(r.departmentId)) overdueByDept.set(r.departmentId, new Set());
+      overdueByDept.get(r.departmentId)!.add(r.employeeId);
+    }
+    const ruleViolationsByDept: RuleViolationDeptItem[] = departments.map((d) => {
+      const late48hCount = lateByDept.get(d.id) ?? 0;
+      const overdue5dCount = overdueByDept.get(d.id)?.size ?? 0;
+      return {
+        departmentId: d.id,
+        departmentName: d.name,
+        late48hCount,
+        overdue5dCount,
+        total: late48hCount + overdue5dCount,
+      };
+    });
+    const ruleViolationsTop5 = ruleViolationsByDept
+      .filter((d) => d.total > 0)
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 5);
 
     const holidayIsoSet = new Set(holidays.map((h) => h.date.toISOString().slice(0, 10)));
     const businessDaysInRange = countBusinessDays(filter.from, filter.to, holidayIsoSet);
@@ -408,6 +453,10 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
         byDepartment: slaByDept,
       },
       payrollAlerts,
+      ruleViolations: {
+        byDepartment: ruleViolationsByDept,
+        top5: ruleViolationsTop5,
+      },
     };
   }
 
@@ -510,6 +559,17 @@ function countBusinessDays(from: Date, to: Date, holidayIsos: Set<string>): numb
     cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
   return count;
+}
+
+function subtractBusinessDays(date: Date, n: number): Date {
+  const d = new Date(date);
+  let count = 0;
+  while (count < n) {
+    d.setUTCDate(d.getUTCDate() - 1);
+    const dow = d.getUTCDay();
+    if (dow !== 0 && dow !== 6) count++;
+  }
+  return d;
 }
 
 function roundTwo(value: number): number {

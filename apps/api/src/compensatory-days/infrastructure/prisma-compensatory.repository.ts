@@ -161,6 +161,7 @@ export class PrismaCompensatoryRepository implements CompensatoryRepositoryPort 
           hoursWorked: record.hoursWorked,
           justification: record.justification,
           status: CompensatoryRecordStatus.CERTIFIED,
+          registeredLate: record.registeredLate,
           expiresAt: record.expiresAt,
           certifiedById: record.certifiedById,
         },

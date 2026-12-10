@@ -107,6 +107,18 @@ export interface DashboardKpiSummary {
     byDepartment: DepartmentSlaItem[];
   };
   payrollAlerts: PayrollAlertRow[];
+  ruleViolations: {
+    byDepartment: RuleViolationDeptItem[];
+    top5: RuleViolationDeptItem[];
+  };
+}
+
+export interface RuleViolationDeptItem {
+  departmentId: string;
+  departmentName: string;
+  late48hCount: number;
+  overdue5dCount: number;
+  total: number;
 }
 
 export interface PayrollExportRow {

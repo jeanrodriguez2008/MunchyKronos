@@ -6,6 +6,7 @@ import { EmployeeDashboard } from './_components/employee-dashboard';
 import { formatRange } from './_components/format';
 import { KpiCards } from './_components/kpi-cards';
 import { ReasonBars } from './_components/reason-bars';
+import { RuleViolations } from './_components/rule-violations';
 import { WeekdayChart } from './_components/weekday-chart';
 
 export default async function DashboardPage() {
@@ -28,6 +29,8 @@ export default async function DashboardPage() {
 
       <KpiCards summary={summary} />
       <DepartmentTable summary={summary} />
+
+      <RuleViolations summary={summary} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <ReasonBars summary={summary} />
