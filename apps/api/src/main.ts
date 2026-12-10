@@ -23,7 +23,9 @@ async function bootstrap() {
     exclude: [{ path: 'health', method: RequestMethod.GET }],
   });
 
-  const port = Number(process.env.PORT ?? 3001);
+  // API_PORT permite correr la API en un puerto interno distinto al PORT público
+  // de Render cuando backend y frontend comparten un único servicio.
+  const port = Number(process.env.API_PORT ?? process.env.PORT ?? 3001);
   await app.listen(port);
   logger.log(`MunchyKronos API escuchando en puerto ${port}`);
 }

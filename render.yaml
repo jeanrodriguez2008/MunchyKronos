@@ -1,25 +1,27 @@
 # ============================================================
-# MunchyKronos - Blueprint de Render (Plan Free, 1 servicio)
+# MunchyKronos - Blueprint de Render (Plan Free, 1 SOLO servicio)
 # ------------------------------------------------------------
-# Servicio único: Backend NestJS (API). El frontend Next.js se
-# despliega aparte cuando esté listo.
+# Un único web service sirve backend (NestJS :3001 interno) y
+# frontend (Next.js :$PORT público). La BD es externa (Neon).
 # Secretos (DATABASE_URL, DIRECT_URL, JWT_SECRET, JWT_REFRESH_SECRET)
 # se configuran en el dashboard de Render (sync: false) — NUNCA en git.
 # ============================================================
 services:
   - type: web
-    name: munchykronos-api
+    name: munchykronos
     runtime: node
     plan: free
     region: virginia
-    healthCheckPath: /health
+    healthCheckPath: /login
     autoDeploy: yes
-    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @munchykronos/api prisma:generate && pnpm --filter @munchykronos/api build
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @munchykronos/api prisma:generate && pnpm --filter @munchykronos/api build && pnpm --filter @munchykronos/web build
     preDeployCommand: pnpm --filter @munchykronos/api prisma:migrate && pnpm --filter @munchykronos/api prisma:seed
-    startCommand: pnpm --filter @munchykronos/api start:prod
+    startCommand: bash start.sh
     envVars:
       # NOTA: no definir NODE_ENV=production aquí: pnpm omitiría las
       # devDependencies (prisma, @nestjs/cli, tsx) y el build fallaría.
+      - key: API_PORT
+        value: "3001"
       - key: CORS_ORIGIN
         value: http://localhost:3000
       - key: DATABASE_URL
