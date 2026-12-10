@@ -4,6 +4,7 @@ import {
   NotFoundDomainError,
   ValidationDomainError,
 } from '../../../shared/domain/domain.error';
+import { NotificationsService } from '../../../notifications/application/use-cases/notifications.service';
 import {
   AuthenticatedUser,
   canAccessDepartment,
@@ -21,7 +22,8 @@ export class CompensatoryDaysService {
   constructor(
     @Inject(COMPENSATORY_REPOSITORY_PORT)
     private readonly repo: CompensatoryRepositoryPort,
-    ) {}
+    private readonly notifications: NotificationsService,
+  ) {}
 
   async certifyWeekendWork(
     actor: AuthenticatedUser,
@@ -75,7 +77,21 @@ export class CompensatoryDaysService {
       actor.userId,
     );
 
-    
+    const recordId = result.record.id;
+    if (recordId) {
+      await this.notifications.notifyCompensatoryGenerated(
+        employee.id,
+        recordId,
+        result.record.daysGenerated,
+      );
+      if (registeredLate) {
+        await this.notifications.notifyCompensatoryLate(
+          employee.id,
+          employee.departmentId,
+          recordId,
+        );
+      }
+    }
 
     return result;
   }

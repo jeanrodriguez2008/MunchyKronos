@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { toUtcMidnight } from '../../../compensatory-days/domain/factories/compensatory-record.factory';
+import { NotificationsService } from '../../../notifications/application/use-cases/notifications.service';
 import {
   ConflictDomainError,
   ForbiddenDomainError,
@@ -26,7 +27,8 @@ export class LeavesAbsencesService {
   constructor(
     @Inject(LEAVE_REPOSITORY_PORT)
     private readonly repo: LeaveRepositoryPort,
-    ) {}
+    private readonly notifications: NotificationsService,
+  ) {}
 
   async list(actor: AuthenticatedUser, filter: LeaveFilter) {
     if (actor.role === 'EMPLOYEE') {
@@ -140,7 +142,13 @@ export class LeavesAbsencesService {
 
     const created = await this.repo.create(entity);
 
-    
+    if (created.id) {
+      await this.notifications.notifyLeaveSubmitted(
+        employee.id,
+        employee.departmentId,
+        created.id,
+      );
+    }
 
     return created;
   }
@@ -233,14 +241,16 @@ export class LeavesAbsencesService {
       entity.approve(actor.userId, actor.employeeId, input.reviewComment);
       const updated = await this.repo.approveAndDebitIfCompensatory(entity);
 
-      
+      await this.notifications.notifyLeaveReviewed(entity.employeeId, 'APPROVED', requestId);
+
       return updated;
     }
 
     entity.reject(actor.userId, actor.employeeId, input.reviewComment ?? '');
     const rejected = await this.repo.updateReviewStatus(entity);
 
-    
+    await this.notifications.notifyLeaveReviewed(entity.employeeId, 'REJECTED', requestId);
+
     return rejected;
   }
 

@@ -6,6 +6,7 @@ import { CompensatoryDaysModule } from './compensatory-days/compensatory-days.mo
 import { DashboardKpisModule } from './dashboard-kpis/dashboard-kpis.module';
 import { HealthModule } from './health/health.module';
 import { LeavesAbsencesModule } from './leaves-absences/leaves-absences.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { DomainExceptionFilter } from './shared/filters/domain-exception.filter';
 import { PrismaExceptionFilter } from './shared/filters/prisma-exception.filter';
 import { JwtAuthGuard } from './shared/security/guards/jwt-auth.guard';
@@ -24,6 +25,7 @@ import { UsersModule } from './users/users.module';
     HealthModule,
     AuthModule,
     UsersModule,
+    NotificationsModule,
     CompensatoryDaysModule,
     LeavesAbsencesModule,
     DashboardKpisModule,

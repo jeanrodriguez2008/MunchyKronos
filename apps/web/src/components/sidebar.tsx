@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  Bell,
   CalendarClock,
   CalendarDays,
   LayoutDashboard,
@@ -14,6 +15,7 @@ import {
 import { cn } from '@/lib/utils';
 import type { SessionUser, UserRole } from '@/lib/auth';
 import { logoutAction } from '@/app/actions/logout';
+import { NotificationBell } from '@/components/notification-bell';
 
 const ROLE_LABELS: Record<UserRole, string> = {
   ADMIN: 'Administrador',
@@ -32,6 +34,7 @@ const NAV: NavItem[] = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['ADMIN', 'AREA_MANAGER', 'EMPLOYEE'] },
   { href: '/compensatory', label: 'Compensatorios', icon: CalendarDays, roles: ['ADMIN', 'AREA_MANAGER', 'EMPLOYEE'] },
   { href: '/absences', label: 'Permisos y ausencias', icon: CalendarClock, roles: ['ADMIN', 'AREA_MANAGER', 'EMPLOYEE'] },
+  { href: '/notifications', label: 'Notificaciones', icon: Bell, roles: ['ADMIN', 'AREA_MANAGER', 'EMPLOYEE'] },
   { href: '/admin', label: 'Administración', icon: Settings, roles: ['ADMIN'] },
 ];
 
@@ -57,6 +60,7 @@ export function Sidebar({ user }: { user: SessionUser }) {
               className="object-contain object-left"
             />
           </div>
+          <NotificationBell className="ml-auto text-muted-foreground transition-colors hover:text-foreground" />
         </div>
 
         <nav className="flex-1 space-y-1 p-3">
@@ -111,6 +115,7 @@ export function Sidebar({ user }: { user: SessionUser }) {
             />
           </div>
           <span className="ml-auto text-xs text-muted-foreground">{ROLE_LABELS[user.role]}</span>
+          <NotificationBell className="text-muted-foreground" />
         </div>
         <nav className="flex gap-1 overflow-x-auto px-2 pb-2">
           {nav.map((item) => {

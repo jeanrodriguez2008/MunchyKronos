@@ -29,6 +29,15 @@ enum EmploymentType {
   CONTRATADO
 }
 
+enum NotificationType {
+  LEAVE_SUBMITTED // nueva solicitud para revisar (para responsables/admin)
+  LEAVE_APPROVED // solicitud aprobada (para el trabajador)
+  LEAVE_REJECTED // solicitud rechazada (para el trabajador)
+  COMPENSATORY_GENERATED // se generó un compensatorio (para el trabajador)
+  COMPENSATORY_LATE // registro fuera de las 48h (para responsables/admin)
+  COMPENSATORY_EXPIRED // compensatorio vencido >5 días hábiles (para trabajador y responsable)
+}
+
 enum WeekendDayType {
   SATURDAY
   SUNDAY
@@ -158,6 +167,8 @@ model User {
   reviewedLeaveRequests      LeaveAbsenceRequest[]     @relation("LeaveReviewedBy")
   voidedLeaveRequests        LeaveAbsenceRequest[]     @relation("LeaveVoidedBy")
   createdBlockedDates        BlockedDate[]             @relation("BlockedDateCreatedBy")
+  notifications              Notification[]            @relation("NotificationRecipient")
+  pushSubscriptions          PushSubscription[]
 
   @@index([role, status])
 }
@@ -386,4 +397,42 @@ model CompensatoryConsumption {
   @@unique([leaveRequestId, workRecordId])
   @@index([employeeId, createdAt])
   @@index([workRecordId])
+}
+
+// ==========================================
+// NOTIFICACIONES INTERNAS (mensajes dentro de la app)
+// ==========================================
+
+model Notification {
+  id         String           @id @default(cuid())
+  recipientId String          // userId del destinatario
+  type       NotificationType
+  title      String
+  body       String
+  entityType String?
+  entityId   String?
+  readAt     DateTime?
+  createdAt  DateTime         @default(now())
+
+  recipient User @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, readAt])
+  @@index([recipientId, createdAt])
+}
+
+// ==========================================
+// SUSCRIPCIONES WEB PUSH (notificaciones en pantalla)
+// ==========================================
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
