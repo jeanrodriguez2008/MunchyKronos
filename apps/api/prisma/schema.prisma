@@ -1,0 +1,400 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // Neon pooled: ...-pooler.neon.tech/neondb?sslmode=require&pgbouncer=true
+  directUrl = env("DIRECT_URL") // Neon direct: ...neon.tech/neondb?sslmode=require
+}
+
+// ==========================================
+// ENUMS DE DOMINIO Y RBAC
+// ==========================================
+
+enum Role {
+  ADMIN
+  AREA_MANAGER
+  EMPLOYEE
+}
+
+enum WeekendDayType {
+  SATURDAY
+  SUNDAY
+  HOLIDAY
+}
+
+enum ShiftDuration {
+  FULL_DAY // +1.0 día
+  HALF_DAY // +0.5 día
+}
+
+enum CompensatoryRecordStatus {
+  CERTIFIED
+  VOIDED
+}
+
+enum LedgerEntryType {
+  CREDIT_WEEKEND_WORK
+  DEBIT_LEAVE_USAGE
+  REVERSAL_VOID
+  EXPIRATION
+  ADMIN_ADJUSTMENT
+}
+
+enum LeaveClassification {
+  COMPENSATORIO_DISFRUTADO
+  PERMISO_PERSONAL_REMUNERADO
+  PERMISO_PERSONAL_NO_REMUNERADO
+  AUSENCIA_INJUSTIFICADA
+  REPOSO_MEDICO
+}
+
+enum LeaveOrigin {
+  EMPLOYEE_REQUEST
+  MANAGER_UNPLANNED_ABSENCE
+  ADMIN_ENTRY
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+  VOIDED
+}
+
+enum DurationType {
+  FULL_DAY
+  HALF_DAY
+  HOURLY
+}
+
+enum PersonalReasonCategory {
+  DISFRUTE_COMPENSATORIO
+  DILIGENCIA_BANCARIA
+  TRAMITE_LEGAL
+  CITA_MEDICA
+  ASUNTO_FAMILIAR
+  ESTUDIOS
+  INASISTENCIA_SIN_AVISO
+  REPOSO_MEDICO
+  OTRO
+}
+
+// ==========================================
+// ORGANIZACIÓN, USUARIOS Y RBAC
+// ==========================================
+
+model Department {
+  id                        String   @id @default(cuid())
+  code                      String   @unique
+  name                      String   @unique
+  description               String?
+  defaultDailyHours         Decimal  @default(8.00) @db.Decimal(4, 2)
+  highBalanceAlertThreshold Decimal  @default(5.00) @db.Decimal(5, 2)
+  isActive                  Boolean  @default(true)
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  positions               Position[]
+  employees               Employee[]
+  managers                DepartmentManager[]
+  compensatoryPolicy      CompensatoryPolicy?
+  blockedDates            BlockedDate[]
+  compensatoryWorkRecords CompensatoryWorkRecord[]
+  leaveRequests           LeaveAbsenceRequest[]
+  auditLogs               AuditLog[]
+}
+
+model Position {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  name         String
+  departmentId String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  employees  Employee[]
+
+  @@index([departmentId])
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  email              String    @unique
+  passwordHash       String
+  role               Role      @default(EMPLOYEE)
+  grantedPermissions String[]  @default([])
+  revokedPermissions String[]  @default([])
+  isActive           Boolean   @default(true)
+  refreshTokenHash   String?
+  lastLoginAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  employee                   Employee?
+  managedDepartments         DepartmentManager[]
+  certifiedCompensatoryWorks CompensatoryWorkRecord[]  @relation("CertifiedBy")
+  voidedCompensatoryWorks    CompensatoryWorkRecord[]  @relation("VoidedCompensatoryBy")
+  ledgerEntriesPerformed     CompensatoryLedgerEntry[] @relation("LedgerPerformedBy")
+  createdLeaveRequests       LeaveAbsenceRequest[]     @relation("LeaveCreatedBy")
+  reviewedLeaveRequests      LeaveAbsenceRequest[]     @relation("LeaveReviewedBy")
+  voidedLeaveRequests        LeaveAbsenceRequest[]     @relation("LeaveVoidedBy")
+  createdBlockedDates        BlockedDate[]             @relation("BlockedDateCreatedBy")
+  auditLogs                  AuditLog[]                @relation("AuditActor")
+
+  @@index([role, isActive])
+}
+
+model Employee {
+  id                  String   @id @default(cuid())
+  employeeCode        String   @unique // Ficha de nómina
+  nationalId          String   @unique // Cédula
+  firstName           String
+  lastName            String
+  hireDate            DateTime @db.Date
+  dailyScheduledHours Decimal  @default(8.00) @db.Decimal(4, 2)
+  weeklyScheduledDays Int      @default(5)
+  departmentId        String
+  positionId          String
+  userId              String?  @unique
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  department          Department                @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  position            Position                  @relation(fields: [positionId], references: [id], onDelete: Restrict)
+  user                User?                     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  compensatoryBalance CompensatoryBalance?
+  workRecords         CompensatoryWorkRecord[]
+  ledgerEntries       CompensatoryLedgerEntry[]
+  leaveRequests       LeaveAbsenceRequest[]
+  consumptions        CompensatoryConsumption[]
+
+  @@index([departmentId, isActive])
+  @@index([lastName, firstName])
+}
+
+model DepartmentManager {
+  id           String   @id @default(cuid())
+  userId       String
+  departmentId String
+  assignedAt   DateTime @default(now())
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, departmentId])
+  @@index([departmentId])
+}
+
+// ==========================================
+// MÓDULO: DÍAS COMPENSATORIOS Y POLÍTICAS
+// ==========================================
+
+model CompensatoryPolicy {
+  id               String   @id @default(cuid())
+  departmentId     String?  @unique // null = política global por defecto
+  expiryDays       Int? // null = sin vencimiento
+  allowHalfDay     Boolean  @default(true)
+  maxCarryOverDays Decimal? @db.Decimal(5, 2)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+}
+
+model BlockedDate {
+  id           String   @id @default(cuid())
+  departmentId String? // null = bloqueo global de planta/empresa
+  startDate    DateTime @db.Date
+  endDate      DateTime @db.Date
+  reason       String
+  createdById  String
+  createdAt    DateTime @default(now())
+
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  createdBy  User        @relation("BlockedDateCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([departmentId, startDate, endDate])
+}
+
+model Holiday {
+  id        String   @id @default(cuid())
+  date      DateTime @unique @db.Date
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model CompensatoryWorkRecord {
+  id            String                   @id @default(cuid())
+  employeeId    String
+  departmentId  String // Snapshot histórico del departamento
+  workDate      DateTime                 @db.Date
+  dayType       WeekendDayType
+  shiftDuration ShiftDuration
+  daysGenerated Decimal                  @db.Decimal(4, 2) // 1.00 o 0.50
+  daysRemaining Decimal                  @db.Decimal(4, 2)
+  hoursWorked   Decimal?                 @db.Decimal(4, 2)
+  justification String
+  status        CompensatoryRecordStatus @default(CERTIFIED)
+  expiresAt     DateTime?                @db.Date
+  certifiedById String
+  certifiedAt   DateTime                 @default(now())
+  voidedById    String?
+  voidedAt      DateTime?
+  voidReason    String?
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+
+  employee      Employee                  @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  department    Department                @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  certifiedBy   User                      @relation("CertifiedBy", fields: [certifiedById], references: [id], onDelete: Restrict)
+  voidedBy      User?                     @relation("VoidedCompensatoryBy", fields: [voidedById], references: [id], onDelete: SetNull)
+  ledgerEntries CompensatoryLedgerEntry[]
+  consumptions  CompensatoryConsumption[]
+
+  // NOTA: La unicidad real "un registro CERTIFIED por trabajador/fecha" se garantiza con
+  // un índice parcial en la migración: CREATE UNIQUE INDEX ... WHERE status = 'CERTIFIED'.
+  @@index([employeeId, workDate])
+  @@index([departmentId, workDate, status])
+  @@index([employeeId, status, expiresAt])
+}
+
+model CompensatoryBalance {
+  id               String   @id @default(cuid())
+  employeeId       String   @unique
+  totalEarned      Decimal  @default(0.00) @db.Decimal(6, 2)
+  totalUsed        Decimal  @default(0.00) @db.Decimal(6, 2)
+  totalExpired     Decimal  @default(0.00) @db.Decimal(6, 2)
+  totalVoided      Decimal  @default(0.00) @db.Decimal(6, 2)
+  availableBalance Decimal  @default(0.00) @db.Decimal(6, 2)
+  version          Int      @default(1)
+  updatedAt        DateTime @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([availableBalance])
+}
+
+model CompensatoryLedgerEntry {
+  id             String          @id @default(cuid())
+  employeeId     String
+  entryType      LedgerEntryType
+  amount         Decimal         @db.Decimal(5, 2)
+  balanceAfter   Decimal         @db.Decimal(6, 2)
+  workRecordId   String?
+  leaveRequestId String?
+  performedById  String
+  notes          String
+  createdAt      DateTime        @default(now())
+
+  employee     Employee                @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  workRecord   CompensatoryWorkRecord? @relation(fields: [workRecordId], references: [id], onDelete: SetNull)
+  leaveRequest LeaveAbsenceRequest?    @relation(fields: [leaveRequestId], references: [id], onDelete: SetNull)
+  performedBy  User                    @relation("LedgerPerformedBy", fields: [performedById], references: [id], onDelete: Restrict)
+
+  @@index([employeeId, createdAt])
+  @@index([entryType, createdAt])
+}
+
+// ==========================================
+// MÓDULO: PERMISOS Y AUSENTISMO
+// ==========================================
+
+model LeaveAbsenceRequest {
+  id              String                 @id @default(cuid())
+  employeeId      String
+  departmentId    String // Snapshot histórico del departamento
+  classification  LeaveClassification
+  origin          LeaveOrigin            @default(EMPLOYEE_REQUEST)
+  status          LeaveStatus            @default(PENDING)
+  startDate       DateTime               @db.Date
+  endDate         DateTime               @db.Date
+  durationType    DurationType
+  startTime       String?
+  endTime         String?
+  daysRequested   Decimal                @db.Decimal(5, 2)
+  hoursRequested  Decimal                @db.Decimal(5, 2)
+  reasonCategory  PersonalReasonCategory
+  reasonDetail    String
+  attachmentUrl   String?
+  attachmentName  String?
+  submittedAt     DateTime               @default(now())
+  createdById     String
+  reviewedById    String?
+  reviewedAt      DateTime?
+  reviewComment   String?
+  responseMinutes Int?
+  voidedById      String?
+  voidedAt        DateTime?
+  voidReason      String?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  employee      Employee                  @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  department    Department                @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  createdBy     User                      @relation("LeaveCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  reviewedBy    User?                     @relation("LeaveReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  voidedBy      User?                     @relation("LeaveVoidedBy", fields: [voidedById], references: [id], onDelete: SetNull)
+  ledgerEntries CompensatoryLedgerEntry[]
+  consumptions  CompensatoryConsumption[]
+
+  @@index([departmentId, startDate, endDate, status])
+  @@index([employeeId, status, startDate])
+  @@index([classification, status, startDate])
+  @@index([status, submittedAt])
+}
+
+// ==========================================
+// TRAZABILIDAD DE CONSUMO FIFO DE COMPENSATORIOS
+// Permite reintegrar daysRemaining con exactitud al anular un disfrute.
+// ==========================================
+
+model CompensatoryConsumption {
+  id             String   @id @default(cuid())
+  employeeId     String
+  leaveRequestId String
+  workRecordId   String
+  amount         Decimal  @db.Decimal(5, 2)
+  createdAt      DateTime @default(now())
+
+  employee     Employee               @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  leaveRequest LeaveAbsenceRequest    @relation(fields: [leaveRequestId], references: [id], onDelete: Cascade)
+  workRecord   CompensatoryWorkRecord @relation(fields: [workRecordId], references: [id], onDelete: Restrict)
+
+  @@unique([leaveRequestId, workRecordId])
+  @@index([employeeId, createdAt])
+  @@index([workRecordId])
+}
+
+// ==========================================
+// AUDITORÍA TRANSVERSAL
+// ==========================================
+
+model AuditLog {
+  id            String   @id @default(cuid())
+  actorId       String
+  actorRole     Role
+  action        String
+  entityType    String
+  entityId      String
+  departmentId  String?
+  reason        String?
+  previousState Json?
+  newState      Json?
+  ipAddress     String?
+  createdAt     DateTime @default(now())
+
+  actor      User        @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+  @@index([departmentId, createdAt])
+  @@index([createdAt])
+}

@@ -1,0 +1,19 @@
+{
+  "name": "munchykronos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MunchyKronos - Sistema de Control de Días Compensatorios, Ausentismo y KPIs de Nómina para Alimentos Munchy, C.A.",
+  "scripts": {
+    "dev:api": "pnpm --filter @munchykronos/api start:dev",
+    "build:api": "pnpm --filter @munchykronos/api build",
+    "test:api": "pnpm --filter @munchykronos/api test",
+    "prisma:generate": "pnpm --filter @munchykronos/api prisma:generate",
+    "prisma:migrate": "pnpm --filter @munchykronos/api prisma:migrate",
+    "prisma:seed": "pnpm --filter @munchykronos/api prisma:seed"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "packageManager": "pnpm@9.15.0"
+}

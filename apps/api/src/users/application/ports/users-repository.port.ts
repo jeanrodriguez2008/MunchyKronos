@@ -1,0 +1,118 @@
+import { UserRole } from '../../../shared/security/permissions.constants';
+import {
+  AuditLogRecord,
+  DepartmentEntity,
+  EmployeeEntity,
+  PositionEntity,
+  UserEntity,
+} from '../../domain/organization.entities';
+
+export const USERS_REPOSITORY_PORT = Symbol('USERS_REPOSITORY_PORT');
+
+export interface CreateDepartmentInput {
+  code: string;
+  name: string;
+  description?: string | null;
+  defaultDailyHours?: number;
+  highBalanceAlertThreshold?: number;
+}
+
+export interface UpdateDepartmentInput {
+  name?: string;
+  description?: string | null;
+  defaultDailyHours?: number;
+  highBalanceAlertThreshold?: number;
+  isActive?: boolean;
+}
+
+export interface CreatePositionInput {
+  code: string;
+  name: string;
+  departmentId?: string | null;
+}
+
+export interface UpdatePositionInput {
+  name?: string;
+  departmentId?: string | null;
+  isActive?: boolean;
+}
+
+export interface CreateEmployeeInput {
+  employeeCode: string;
+  nationalId: string;
+  firstName: string;
+  lastName: string;
+  hireDate: Date;
+  dailyScheduledHours?: number;
+  weeklyScheduledDays?: number;
+  departmentId: string;
+  positionId: string;
+}
+
+export interface UpdateEmployeeInput {
+  firstName?: string;
+  lastName?: string;
+  dailyScheduledHours?: number;
+  weeklyScheduledDays?: number;
+  departmentId?: string;
+  positionId?: string;
+  isActive?: boolean;
+}
+
+export interface CreateUserInput {
+  email: string;
+  passwordHash: string;
+  role: UserRole;
+  grantedPermissions?: string[];
+  revokedPermissions?: string[];
+  employeeId?: string | null;
+  managedDepartmentIds?: string[];
+}
+
+export interface UpdateUserInput {
+  role?: UserRole;
+  grantedPermissions?: string[];
+  revokedPermissions?: string[];
+  isActive?: boolean;
+  employeeId?: string | null;
+  managedDepartmentIds?: string[];
+}
+
+export interface AuditLogFilter {
+  entityType?: string;
+  actorId?: string;
+  departmentId?: string;
+  from?: Date;
+  to?: Date;
+  limit?: number;
+  offset?: number;
+}
+
+export interface UsersRepositoryPort {
+  listDepartments(departmentIds?: string[]): Promise<DepartmentEntity[]>;
+  findDepartmentById(id: string): Promise<DepartmentEntity | null>;
+  createDepartment(input: CreateDepartmentInput): Promise<DepartmentEntity>;
+  updateDepartment(id: string, input: UpdateDepartmentInput): Promise<DepartmentEntity>;
+  assignDepartmentManager(departmentId: string, userId: string): Promise<void>;
+  removeDepartmentManager(departmentId: string, userId: string): Promise<void>;
+
+  listPositions(): Promise<PositionEntity[]>;
+  createPosition(input: CreatePositionInput): Promise<PositionEntity>;
+  updatePosition(id: string, input: UpdatePositionInput): Promise<PositionEntity>;
+
+  listEmployees(filter: {
+    departmentIds?: string[];
+    departmentId?: string;
+    onlyActive?: boolean;
+  }): Promise<EmployeeEntity[]>;
+  findEmployeeById(id: string): Promise<EmployeeEntity | null>;
+  createEmployee(input: CreateEmployeeInput): Promise<EmployeeEntity>;
+  updateEmployee(id: string, input: UpdateEmployeeInput): Promise<EmployeeEntity>;
+
+  listUsers(): Promise<UserEntity[]>;
+  findUserById(id: string): Promise<UserEntity | null>;
+  createUser(input: CreateUserInput): Promise<UserEntity>;
+  updateUser(id: string, input: UpdateUserInput): Promise<UserEntity>;
+
+  listAuditLogs(filter: AuditLogFilter): Promise<{ items: AuditLogRecord[]; total: number }>;
+}

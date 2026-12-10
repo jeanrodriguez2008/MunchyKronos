@@ -1,0 +1,40 @@
+# ============================================================
+# MunchyKronos - Blueprint de Render (Plan Free, 1 servicio)
+# ------------------------------------------------------------
+# Servicio único: Backend NestJS (API). El frontend Next.js se
+# despliega aparte cuando esté listo.
+# Secretos (DATABASE_URL, DIRECT_URL, JWT_SECRET, JWT_REFRESH_SECRET)
+# se configuran en el dashboard de Render (sync: false) — NUNCA en git.
+# ============================================================
+services:
+  - type: web
+    name: munchykronos-api
+    runtime: node
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    autoDeploy: yes
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @munchykronos/api prisma:generate && pnpm --filter @munchykronos/api build
+    preDeployCommand: pnpm --filter @munchykronos/api prisma:migrate && pnpm --filter @munchykronos/api prisma:seed
+    startCommand: pnpm --filter @munchykronos/api start:prod
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CORS_ORIGIN
+        value: http://localhost:3000
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      - key: JWT_EXPIRES_IN
+        value: 15m
+      - key: JWT_REFRESH_EXPIRES_IN
+        value: 7d
+      - key: SEED_ADMIN_EMAIL
+        value: nomina.admin@munchy.com.ve
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
