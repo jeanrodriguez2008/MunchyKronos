@@ -112,12 +112,24 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
       select: { employeeId: true, departmentId: true },
     });
 
+    // Registros fuera de 48h (registeredLate) — acumulado histórico.
+    const lateRecords = await this.prisma.compensatoryWorkRecord.findMany({
+      where: {
+        status: CompensatoryRecordStatus.CERTIFIED,
+        registeredLate: true,
+        ...(filter.departmentIds
+          ? { departmentId: { in: filter.departmentIds } }
+          : filter.departmentId
+            ? { departmentId: filter.departmentId }
+            : {}),
+      },
+      select: { departmentId: true },
+    });
+
     // Incumplimientos: registros fuera de 48h (registeredLate) y vencidos >5 días.
     const lateByDept = new Map<string, number>();
-    for (const c of compRecords) {
-      if (c.registeredLate) {
-        lateByDept.set(c.departmentId, (lateByDept.get(c.departmentId) ?? 0) + 1);
-      }
+    for (const r of lateRecords) {
+      lateByDept.set(r.departmentId, (lateByDept.get(r.departmentId) ?? 0) + 1);
     }
     const overdueByDept = new Map<string, Set<string>>();
     for (const r of overdueRecords) {
