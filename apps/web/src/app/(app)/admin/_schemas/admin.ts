@@ -36,18 +36,6 @@ export const adminEmployeeSchema = z.object({
 });
 export type AdminEmployeeRow = z.infer<typeof adminEmployeeSchema>;
 
-export const auditLogSchema = z.object({
-  id: z.string(),
-  actorEmail: z.string(),
-  actorRole: z.string(),
-  action: z.string(),
-  entityType: z.string(),
-  entityId: z.string(),
-  reason: z.string().nullable(),
-  createdAt: z.string(),
-});
-export type AuditLogRow = z.infer<typeof auditLogSchema>;
-
 export const createUserSchema = z.object({
   email: z.string().trim().email('Correo inválido.'),
   password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.'),

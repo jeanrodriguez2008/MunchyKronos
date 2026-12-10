@@ -2,11 +2,9 @@ import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth';
 import {
   listAdminEmployees,
-  listAuditLogs,
   listDepartments,
   listUsers,
 } from './_services/admin';
-import { AuditLogsTable } from './_components/audit-logs-table';
 import { CreateUserForm } from './_components/create-user-form';
 import { DepartmentsTable } from './_components/departments-table';
 import { EmployeesTable } from './_components/employees-table';
@@ -17,11 +15,10 @@ export default async function AdminPage() {
   if (!session) return null;
   if (session.role !== 'ADMIN') redirect('/dashboard');
 
-  const [users, departments, employees, logs] = await Promise.all([
+  const [users, departments, employees] = await Promise.all([
     listUsers().catch(() => []),
     listDepartments().catch(() => []),
     listAdminEmployees().catch(() => []),
-    listAuditLogs().catch(() => []),
   ]);
 
   return (
@@ -29,7 +26,7 @@ export default async function AdminPage() {
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Administración</h1>
         <p className="text-sm text-muted-foreground">
-          Gestión de usuarios, departamentos, trabajadores y bitácora de auditoría.
+          Gestión de usuarios, departamentos y trabajadores.
         </p>
       </header>
 
@@ -40,7 +37,6 @@ export default async function AdminPage() {
 
       <DepartmentsTable departments={departments} />
       <EmployeesTable employees={employees} />
-      <AuditLogsTable logs={logs} />
     </div>
   );
 }

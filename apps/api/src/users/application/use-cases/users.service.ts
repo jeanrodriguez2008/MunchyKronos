@@ -4,10 +4,6 @@ import {
   PasswordHasherPort,
 } from '../../../auth/application/ports/password-hasher.port';
 import {
-  AUDIT_LOGGER_PORT,
-  AuditLoggerPort,
-} from '../../../shared/domain/audit-logger.port';
-import {
   ForbiddenDomainError,
   NotFoundDomainError,
   ValidationDomainError,
@@ -19,7 +15,6 @@ import {
 } from '../../../shared/security/authenticated-user.interface';
 import { UserRole } from '../../../shared/security/permissions.constants';
 import {
-  AuditLogFilter,
   CreateDepartmentInput,
   CreateEmployeeInput,
   CreatePositionInput,
@@ -37,9 +32,7 @@ export class UsersService {
     private readonly usersRepo: UsersRepositoryPort,
     @Inject(PASSWORD_HASHER_PORT)
     private readonly hasher: PasswordHasherPort,
-    @Inject(AUDIT_LOGGER_PORT)
-    private readonly auditLogger: AuditLoggerPort,
-  ) {}
+    ) {}
 
   // ==========================================
   // DEPARTAMENTOS
@@ -60,15 +53,7 @@ export class UsersService {
 
   async createDepartment(actor: AuthenticatedUser, input: CreateDepartmentInput) {
     const created = await this.usersRepo.createDepartment(input);
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'DEPARTMENT_CREATED',
-      entityType: 'Department',
-      entityId: created.id,
-      departmentId: created.id,
-      newState: { code: created.code, name: created.name },
-    });
+    
     return created;
   }
 
@@ -83,26 +68,7 @@ export class UsersService {
     }
 
     const updated = await this.usersRepo.updateDepartment(id, input);
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'DEPARTMENT_UPDATED',
-      entityType: 'Department',
-      entityId: id,
-      departmentId: id,
-      previousState: {
-        name: existing.name,
-        defaultDailyHours: existing.defaultDailyHours,
-        highBalanceAlertThreshold: existing.highBalanceAlertThreshold,
-        isActive: existing.isActive,
-      },
-      newState: {
-        name: updated.name,
-        defaultDailyHours: updated.defaultDailyHours,
-        highBalanceAlertThreshold: updated.highBalanceAlertThreshold,
-        isActive: updated.isActive,
-      },
-    });
+    
     return updated;
   }
 
@@ -122,28 +88,12 @@ export class UsersService {
     }
 
     await this.usersRepo.assignDepartmentManager(departmentId, userId);
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'DEPARTMENT_MANAGER_ASSIGNED',
-      entityType: 'DepartmentManager',
-      entityId: `${departmentId}:${userId}`,
-      departmentId,
-      newState: { departmentId, userId },
-    });
+    
   }
 
   async removeManager(actor: AuthenticatedUser, departmentId: string, userId: string) {
     await this.usersRepo.removeDepartmentManager(departmentId, userId);
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'DEPARTMENT_MANAGER_REMOVED',
-      entityType: 'DepartmentManager',
-      entityId: `${departmentId}:${userId}`,
-      departmentId,
-      previousState: { departmentId, userId },
-    });
+    
   }
 
   // ==========================================
@@ -214,19 +164,7 @@ export class UsersService {
 
   async createEmployee(actor: AuthenticatedUser, input: CreateEmployeeInput) {
     const created = await this.usersRepo.createEmployee(input);
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'EMPLOYEE_CREATED',
-      entityType: 'Employee',
-      entityId: created.id,
-      departmentId: created.departmentId,
-      newState: {
-        employeeCode: created.employeeCode,
-        nationalId: created.nationalId,
-        departmentId: created.departmentId,
-      },
-    });
+    
     return created;
   }
 
@@ -241,24 +179,7 @@ export class UsersService {
     }
 
     const updated = await this.usersRepo.updateEmployee(id, input);
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'EMPLOYEE_UPDATED',
-      entityType: 'Employee',
-      entityId: id,
-      departmentId: updated.departmentId,
-      previousState: {
-        departmentId: existing.departmentId,
-        positionId: existing.positionId,
-        isActive: existing.isActive,
-      },
-      newState: {
-        departmentId: updated.departmentId,
-        positionId: updated.positionId,
-        isActive: updated.isActive,
-      },
-    });
+    
     return updated;
   }
 
@@ -293,19 +214,7 @@ export class UsersService {
       managedDepartmentIds: input.managedDepartmentIds,
     });
 
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'USER_CREATED',
-      entityType: 'User',
-      entityId: created.id,
-      newState: {
-        email: created.email,
-        role: created.role,
-        grantedPermissions: created.grantedPermissions,
-        revokedPermissions: created.revokedPermissions,
-      },
-    });
+    
 
     return created;
   }
@@ -332,28 +241,7 @@ export class UsersService {
     }
 
     const updated = await this.usersRepo.updateUser(id, input);
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'USER_ROLE_OR_ACCESS_UPDATED',
-      entityType: 'User',
-      entityId: id,
-      reason: input.reason ?? null,
-      previousState: {
-        role: existing.role,
-        status: existing.status,
-        grantedPermissions: existing.grantedPermissions,
-        revokedPermissions: existing.revokedPermissions,
-        managedDepartmentIds: existing.managedDepartmentIds,
-      },
-      newState: {
-        role: updated.role,
-        status: updated.status,
-        grantedPermissions: updated.grantedPermissions,
-        revokedPermissions: updated.revokedPermissions,
-        managedDepartmentIds: updated.managedDepartmentIds,
-      },
-    });
+    
 
     return updated;
   }
@@ -373,16 +261,7 @@ export class UsersService {
     }
 
     const updated = await this.usersRepo.updateUserStatus(id, status);
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'USER_STATUS_UPDATED',
-      entityType: 'User',
-      entityId: id,
-      reason: reason ?? null,
-      previousState: { status: existing.status },
-      newState: { status: updated.status },
-    });
+    
 
     return updated;
   }
@@ -396,14 +275,7 @@ export class UsersService {
     const passwordHash = await this.hasher.hash(newPassword);
     await this.usersRepo.updateUserPassword(id, passwordHash);
 
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'USER_PASSWORD_RESET',
-      entityType: 'User',
-      entityId: id,
-      reason: 'Restablecimiento de contraseña por el webmaster.',
-    });
+    
 
     return { message: 'Contraseña restablecida correctamente.' };
   }
@@ -418,23 +290,8 @@ export class UsersService {
     }
 
     await this.usersRepo.deleteUser(id);
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'USER_DELETED',
-      entityType: 'User',
-      entityId: id,
-      previousState: { email: existing.email, role: existing.role },
-    });
+    
 
     return { message: 'Usuario eliminado correctamente.' };
-  }
-
-  // ==========================================
-  // BITÁCORA DE AUDITORÍA
-  // ==========================================
-
-  listAuditLogs(filter: AuditLogFilter) {
-    return this.usersRepo.listAuditLogs(filter);
   }
 }

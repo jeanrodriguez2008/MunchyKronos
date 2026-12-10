@@ -10,6 +10,7 @@ export interface AuthAccount {
   revokedPermissions: string[];
   status: UserStatus;
   refreshTokenHash: string | null;
+  securityAnswerHash: string | null;
   employee: {
     id: string;
     employeeCode: string;

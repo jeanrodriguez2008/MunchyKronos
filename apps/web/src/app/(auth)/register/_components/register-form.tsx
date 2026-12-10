@@ -6,6 +6,8 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
+import { SECURITY_QUESTIONS } from '@/lib/security-questions';
 import { registerAction, type RegisterState } from '../_actions/register';
 
 const initialState: RegisterState = {};
@@ -64,6 +66,34 @@ export function RegisterForm() {
           autoComplete="new-password"
           required
         />
+      </div>
+
+      <div className="grid gap-2">
+        <Label htmlFor="securityQuestion">Pregunta de seguridad</Label>
+        <Select id="securityQuestion" name="securityQuestion" required defaultValue="">
+          <option value="" disabled>
+            Selecciona una pregunta…
+          </option>
+          {SECURITY_QUESTIONS.map((q) => (
+            <option key={q} value={q}>
+              {q}
+            </option>
+          ))}
+        </Select>
+      </div>
+
+      <div className="grid gap-2">
+        <Label htmlFor="securityAnswer">Respuesta de seguridad</Label>
+        <Input
+          id="securityAnswer"
+          name="securityAnswer"
+          type="text"
+          autoComplete="off"
+          required
+        />
+        <p className="text-xs text-muted-foreground">
+          La usarás para recuperar tu contraseña si la olvidas.
+        </p>
       </div>
 
       {state.error ? (

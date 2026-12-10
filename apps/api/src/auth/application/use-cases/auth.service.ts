@@ -35,6 +35,10 @@ function sha256(input: string): string {
   return createHash('sha256').update(input).digest('hex');
 }
 
+function normalizeAnswer(input: string): string {
+  return input.trim().toLowerCase();
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -62,7 +66,12 @@ export class AuthService {
     return this.issueTokensAndPersistSession(account, true);
   }
 
-  async register(email: string, password: string) {
+  async register(
+    email: string,
+    password: string,
+    securityQuestion: string,
+    securityAnswer: string,
+  ) {
     const normalized = email.trim().toLowerCase();
     const exists = await this.authRepo.emailExists(normalized);
     if (exists) {
@@ -70,10 +79,13 @@ export class AuthService {
     }
 
     const passwordHash = await this.hasher.hash(password);
+    const securityAnswerHash = await this.hasher.hash(normalizeAnswer(securityAnswer));
     await this.authRepo.createAccount({
       email: normalized,
       passwordHash,
       status: 'PENDING',
+      securityQuestion: securityQuestion.trim(),
+      securityAnswerHash,
     });
 
     return {
@@ -82,15 +94,29 @@ export class AuthService {
     };
   }
 
-  async forgotPassword(email: string) {
+  async getSecurityQuestion(email: string) {
+    const normalized = email.trim().toLowerCase();
+    const question = await this.authRepo.getSecurityQuestion(normalized);
+    return { securityQuestion: question };
+  }
+
+  async forgotPassword(email: string, securityAnswer: string) {
     const normalized = email.trim().toLowerCase();
     const account = await this.authRepo.findByEmail(normalized);
 
-    if (!account) {
+    if (!account || !account.securityAnswerHash) {
       // No revelar si el correo existe o no.
       return {
         message: 'Si el correo está registrado, recibirás un enlace de recuperación.',
       };
+    }
+
+    const answerValid = await this.hasher.compare(
+      normalizeAnswer(securityAnswer),
+      account.securityAnswerHash,
+    );
+    if (!answerValid) {
+      throw new ValidationDomainError('La respuesta de seguridad es incorrecta.');
     }
 
     const token = randomBytes(32).toString('hex');

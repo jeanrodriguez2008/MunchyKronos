@@ -17,6 +17,7 @@ describe('AuthService', () => {
     revokedPermissions: [],
     status: 'ACTIVE',
     refreshTokenHash: 'hashed-rt',
+    securityAnswerHash: null,
     employee: {
       id: 'emp-1',
       employeeCode: 'MK-002',
@@ -36,6 +37,7 @@ describe('AuthService', () => {
       updateSessionTokens: jest.fn().mockResolvedValue(undefined),
       createAccount: jest.fn().mockResolvedValue(sampleAccount),
       emailExists: jest.fn().mockResolvedValue(false),
+      getSecurityQuestion: jest.fn().mockResolvedValue(null),
       setResetPasswordToken: jest.fn().mockResolvedValue(undefined),
       findByResetPasswordToken: jest.fn().mockResolvedValue(null),
       updatePassword: jest.fn().mockResolvedValue(undefined),

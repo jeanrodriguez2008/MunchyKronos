@@ -1,7 +1,6 @@
 import { UserStatus } from '../../../shared/domain/user-status';
 import { UserRole } from '../../../shared/security/permissions.constants';
 import {
-  AuditLogRecord,
   DepartmentEntity,
   EmployeeEntity,
   PositionEntity,
@@ -79,16 +78,6 @@ export interface UpdateUserInput {
   managedDepartmentIds?: string[];
 }
 
-export interface AuditLogFilter {
-  entityType?: string;
-  actorId?: string;
-  departmentId?: string;
-  from?: Date;
-  to?: Date;
-  limit?: number;
-  offset?: number;
-}
-
 export interface UsersRepositoryPort {
   listDepartments(departmentIds?: string[]): Promise<DepartmentEntity[]>;
   findDepartmentById(id: string): Promise<DepartmentEntity | null>;
@@ -117,6 +106,4 @@ export interface UsersRepositoryPort {
   updateUserStatus(id: string, status: UserStatus): Promise<UserEntity>;
   updateUserPassword(id: string, passwordHash: string): Promise<void>;
   deleteUser(id: string): Promise<void>;
-
-  listAuditLogs(filter: AuditLogFilter): Promise<{ items: AuditLogRecord[]; total: number }>;
 }

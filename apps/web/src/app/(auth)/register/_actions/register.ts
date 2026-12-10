@@ -16,6 +16,8 @@ export async function registerAction(
     email: formData.get('email'),
     password: formData.get('password'),
     confirmPassword: formData.get('confirmPassword'),
+    securityQuestion: formData.get('securityQuestion'),
+    securityAnswer: formData.get('securityAnswer'),
   });
 
   if (!parsed.success) {
@@ -28,6 +30,8 @@ export async function registerAction(
       body: JSON.stringify({
         email: parsed.data.email,
         password: parsed.data.password,
+        securityQuestion: parsed.data.securityQuestion,
+        securityAnswer: parsed.data.securityAnswer,
       }),
     });
   } catch (e) {

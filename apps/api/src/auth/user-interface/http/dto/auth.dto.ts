@@ -20,12 +20,21 @@ export const registerSchema = z.object({
     .min(8, 'La contraseña debe tener al menos 8 caracteres.')
     .regex(/[A-Z]/, 'Debe incluir al menos una mayúscula.')
     .regex(/[0-9]/, 'Debe incluir al menos un número.'),
+  securityQuestion: z.string().min(5, 'Selecciona una pregunta de seguridad.'),
+  securityAnswer: z.string().min(2, 'La respuesta de seguridad es obligatoria.').max(80),
 });
 
 export type RegisterDto = z.infer<typeof registerSchema>;
 
+export const securityQuestionSchema = z.object({
+  email: z.string().trim().email('Correo electrónico inválido.'),
+});
+
+export type SecurityQuestionDto = z.infer<typeof securityQuestionSchema>;
+
 export const forgotPasswordSchema = z.object({
   email: z.string().trim().email('Correo electrónico inválido.'),
+  securityAnswer: z.string().min(2, 'La respuesta de seguridad es obligatoria.'),
 });
 
 export type ForgotPasswordDto = z.infer<typeof forgotPasswordSchema>;

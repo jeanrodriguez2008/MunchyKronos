@@ -9,6 +9,8 @@ export const registerSchema = z
       .regex(/[A-Z]/, 'Debe incluir al menos una mayúscula.')
       .regex(/[0-9]/, 'Debe incluir al menos un número.'),
     confirmPassword: z.string(),
+    securityQuestion: z.string().min(5, 'Selecciona una pregunta de seguridad.'),
+    securityAnswer: z.string().min(2, 'La respuesta de seguridad es obligatoria.').max(80),
   })
   .refine((d) => d.password === d.confirmPassword, {
     message: 'Las contraseñas no coinciden.',

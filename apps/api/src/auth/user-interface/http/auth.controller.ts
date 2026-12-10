@@ -15,6 +15,8 @@ import {
   registerSchema,
   ResetPasswordDto,
   resetPasswordSchema,
+  SecurityQuestionDto,
+  securityQuestionSchema,
 } from './dto/auth.dto';
 
 @Controller('auth')
@@ -31,14 +33,28 @@ export class AuthController {
   @Public()
   @Post('register')
   register(@Body(new ZodValidationPipe(registerSchema)) dto: RegisterDto) {
-    return this.authService.register(dto.email, dto.password);
+    return this.authService.register(
+      dto.email,
+      dto.password,
+      dto.securityQuestion,
+      dto.securityAnswer,
+    );
+  }
+
+  @Public()
+  @Post('security-question')
+  @HttpCode(HttpStatus.OK)
+  getSecurityQuestion(
+    @Body(new ZodValidationPipe(securityQuestionSchema)) dto: SecurityQuestionDto,
+  ) {
+    return this.authService.getSecurityQuestion(dto.email);
   }
 
   @Public()
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
   forgotPassword(@Body(new ZodValidationPipe(forgotPasswordSchema)) dto: ForgotPasswordDto) {
-    return this.authService.forgotPassword(dto.email);
+    return this.authService.forgotPassword(dto.email, dto.securityAnswer);
   }
 
   @Public()

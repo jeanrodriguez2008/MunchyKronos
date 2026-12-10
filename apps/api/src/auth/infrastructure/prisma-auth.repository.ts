@@ -61,12 +61,16 @@ export class PrismaAuthRepository implements AuthRepositoryPort {
     email: string;
     passwordHash: string;
     status: UserStatus;
+    securityQuestion: string;
+    securityAnswerHash: string;
   }): Promise<AuthAccount> {
     const user = await this.prisma.user.create({
       data: {
         email: input.email,
         passwordHash: input.passwordHash,
         status: input.status as 'PENDING' | 'ACTIVE' | 'BLOCKED',
+        securityQuestion: input.securityQuestion,
+        securityAnswerHash: input.securityAnswerHash,
       },
       include: {
         managedDepartments: { select: { departmentId: true } },
@@ -85,6 +89,14 @@ export class PrismaAuthRepository implements AuthRepositoryPort {
   async emailExists(email: string): Promise<boolean> {
     const count = await this.prisma.user.count({ where: { email } });
     return count > 0;
+  }
+
+  async getSecurityQuestion(email: string): Promise<string | null> {
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      select: { securityQuestion: true },
+    });
+    return user?.securityQuestion ?? null;
   }
 
   async setResetPasswordToken(
@@ -142,6 +154,7 @@ export class PrismaAuthRepository implements AuthRepositoryPort {
     grantedPermissions: string[];
     revokedPermissions: string[];
     refreshTokenHash: string | null;
+    securityAnswerHash: string | null;
     managedDepartments: { departmentId: string }[];
     employee: {
       id: string;
@@ -162,6 +175,7 @@ export class PrismaAuthRepository implements AuthRepositoryPort {
       revokedPermissions: record.revokedPermissions,
       status: record.status as UserStatus,
       refreshTokenHash: record.refreshTokenHash,
+      securityAnswerHash: record.securityAnswerHash,
       managedDepartmentIds: record.managedDepartments.map((m) => m.departmentId),
       employee: record.employee
         ? {

@@ -1,10 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { toUtcMidnight } from '../../../compensatory-days/domain/factories/compensatory-record.factory';
 import {
-  AUDIT_LOGGER_PORT,
-  AuditLoggerPort,
-} from '../../../shared/domain/audit-logger.port';
-import {
   ConflictDomainError,
   ForbiddenDomainError,
   NotFoundDomainError,
@@ -30,9 +26,7 @@ export class LeavesAbsencesService {
   constructor(
     @Inject(LEAVE_REPOSITORY_PORT)
     private readonly repo: LeaveRepositoryPort,
-    @Inject(AUDIT_LOGGER_PORT)
-    private readonly auditLogger: AuditLoggerPort,
-  ) {}
+    ) {}
 
   async list(actor: AuthenticatedUser, filter: LeaveFilter) {
     if (actor.role === 'EMPLOYEE') {
@@ -131,20 +125,7 @@ export class LeavesAbsencesService {
 
     const created = await this.repo.create(entity);
 
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'LEAVE_REQUEST_SUBMITTED',
-      entityType: 'LeaveAbsenceRequest',
-      entityId: created.id ?? '',
-      departmentId: employee.departmentId,
-      newState: {
-        classification: created.classification,
-        daysRequested: created.daysRequested,
-        startDate: created.startDate.toISOString().slice(0, 10),
-        endDate: created.endDate.toISOString().slice(0, 10),
-      },
-    });
+    
 
     return created;
   }
@@ -212,19 +193,7 @@ export class LeavesAbsencesService {
 
     const created = await this.repo.create(entity);
 
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'UNPLANNED_ABSENCE_REGISTERED',
-      entityType: 'LeaveAbsenceRequest',
-      entityId: created.id ?? '',
-      departmentId: employee.departmentId,
-      reason: input.reasonDetail,
-      newState: {
-        classification: created.classification,
-        daysRequested: created.daysRequested,
-      },
-    });
+    
 
     return created;
   }
@@ -249,40 +218,14 @@ export class LeavesAbsencesService {
       entity.approve(actor.userId, actor.employeeId, input.reviewComment);
       const updated = await this.repo.approveAndDebitIfCompensatory(entity);
 
-      await this.auditLogger.record({
-        actorId: actor.userId,
-        actorRole: actor.role,
-        action: 'LEAVE_APPROVED',
-        entityType: 'LeaveAbsenceRequest',
-        entityId: requestId,
-        departmentId: entity.departmentId,
-        reason: input.reviewComment ?? null,
-        newState: {
-          status: 'APPROVED',
-          classification: entity.classification,
-          daysRequested: entity.daysRequested,
-          responseMinutes: updated.responseMinutes,
-        },
-      });
+      
       return updated;
     }
 
     entity.reject(actor.userId, actor.employeeId, input.reviewComment ?? '');
     const rejected = await this.repo.updateReviewStatus(entity);
 
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'LEAVE_REJECTED',
-      entityType: 'LeaveAbsenceRequest',
-      entityId: requestId,
-      departmentId: entity.departmentId,
-      reason: entity.reviewComment,
-      newState: {
-        status: 'REJECTED',
-        responseMinutes: rejected.responseMinutes,
-      },
-    });
+    
     return rejected;
   }
 
@@ -295,14 +238,7 @@ export class LeavesAbsencesService {
     entity.cancelByOwner(actor.employeeId, actor.role === 'ADMIN');
     const updated = await this.repo.updateReviewStatus(entity);
 
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'LEAVE_CANCELLED',
-      entityType: 'LeaveAbsenceRequest',
-      entityId: requestId,
-      departmentId: entity.departmentId,
-    });
+    
     return updated;
   }
 
@@ -317,17 +253,7 @@ export class LeavesAbsencesService {
 
     const updated = await this.repo.voidAndRefundIfCompensatory(entity, previousStatus);
 
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'LEAVE_VOIDED',
-      entityType: 'LeaveAbsenceRequest',
-      entityId: requestId,
-      departmentId: entity.departmentId,
-      reason,
-      previousState: { status: previousStatus, daysRequested: entity.daysRequested },
-      newState: { status: 'VOIDED' },
-    });
+    
 
     return updated;
   }

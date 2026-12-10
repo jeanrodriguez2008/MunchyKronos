@@ -1,9 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  AUDIT_LOGGER_PORT,
-  AuditLoggerPort,
-} from '../../../shared/domain/audit-logger.port';
-import {
   ForbiddenDomainError,
   NotFoundDomainError,
   ValidationDomainError,
@@ -25,9 +21,7 @@ export class CompensatoryDaysService {
   constructor(
     @Inject(COMPENSATORY_REPOSITORY_PORT)
     private readonly repo: CompensatoryRepositoryPort,
-    @Inject(AUDIT_LOGGER_PORT)
-    private readonly auditLogger: AuditLoggerPort,
-  ) {}
+    ) {}
 
   async certifyWeekendWork(
     actor: AuthenticatedUser,
@@ -75,22 +69,7 @@ export class CompensatoryDaysService {
       actor.userId,
     );
 
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'COMPENSATORY_CERTIFIED',
-      entityType: 'CompensatoryWorkRecord',
-      entityId: result.record.id ?? '',
-      departmentId: employee.departmentId,
-      reason: input.justification,
-      newState: {
-        employeeId: employee.id,
-        workDate: workDate.toISOString().slice(0, 10),
-        dayType: input.dayType,
-        daysGenerated: result.record.daysGenerated,
-        balanceAfter: result.balance.availableBalance,
-      },
-    });
+    
 
     return result;
   }
@@ -106,17 +85,7 @@ export class CompensatoryDaysService {
 
     const updated = await this.repo.voidWorkRecordAndReverseBalance(existing, actor.userId);
 
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'COMPENSATORY_VOIDED',
-      entityType: 'CompensatoryWorkRecord',
-      entityId: recordId,
-      departmentId: existing.departmentId,
-      reason,
-      previousState: { status: previousStatus, daysGenerated: existing.daysGenerated },
-      newState: { status: 'VOIDED', daysRemaining: 0 },
-    });
+    
 
     return updated;
   }
@@ -143,16 +112,7 @@ export class CompensatoryDaysService {
       performedById: actor.userId,
     });
 
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'COMPENSATORY_ADJUSTED',
-      entityType: 'CompensatoryBalance',
-      entityId: input.employeeId,
-      departmentId: employee.departmentId,
-      reason: input.reason.trim(),
-      newState: { deltaDays: input.deltaDays, availableBalance: updated.availableBalance },
-    });
+    
 
     return updated;
   }
@@ -214,19 +174,7 @@ export class CompensatoryDaysService {
     },
   ) {
     const saved = await this.repo.upsertPolicy(input);
-    await this.auditLogger.record({
-      actorId: actor.userId,
-      actorRole: actor.role,
-      action: 'COMPENSATORY_POLICY_UPDATED',
-      entityType: 'CompensatoryPolicy',
-      entityId: saved.id,
-      departmentId: saved.departmentId,
-      newState: {
-        expiryDays: saved.expiryDays,
-        allowHalfDay: saved.allowHalfDay,
-        maxCarryOverDays: saved.maxCarryOverDays,
-      },
-    });
+    
     return saved;
   }
 

@@ -4,7 +4,6 @@ import { USERS_REPOSITORY_PORT } from './application/ports/users-repository.port
 import { UsersService } from './application/use-cases/users.service';
 import { PrismaUsersRepository } from './infrastructure/prisma-users.repository';
 import {
-  AuditLogsController,
   DepartmentsController,
   EmployeesController,
   PositionsController,
@@ -18,7 +17,6 @@ import {
     PositionsController,
     EmployeesController,
     UsersController,
-    AuditLogsController,
   ],
   providers: [
     UsersService,

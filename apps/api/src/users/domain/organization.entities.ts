@@ -58,18 +58,3 @@ export interface UserEntity {
   createdAt: Date;
   updatedAt: Date;
 }
-
-export interface AuditLogRecord {
-  id: string;
-  actorId: string;
-  actorEmail: string;
-  actorRole: UserRole;
-  action: string;
-  entityType: string;
-  entityId: string;
-  departmentId: string | null;
-  reason: string | null;
-  previousState: Record<string, unknown> | null;
-  newState: Record<string, unknown> | null;
-  createdAt: Date;
-}

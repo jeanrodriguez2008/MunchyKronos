@@ -110,7 +110,6 @@ model Department {
   blockedDates            BlockedDate[]
   compensatoryWorkRecords CompensatoryWorkRecord[]
   leaveRequests           LeaveAbsenceRequest[]
-  auditLogs               AuditLog[]
 }
 
 model Position {
@@ -139,6 +138,8 @@ model User {
   refreshTokenHash       String?
   resetPasswordToken     String?
   resetPasswordExpiresAt DateTime?
+  securityQuestion       String?
+  securityAnswerHash     String?
   lastLoginAt            DateTime?
   createdAt              DateTime   @default(now())
   updatedAt              DateTime   @updatedAt
@@ -152,7 +153,6 @@ model User {
   reviewedLeaveRequests      LeaveAbsenceRequest[]     @relation("LeaveReviewedBy")
   voidedLeaveRequests        LeaveAbsenceRequest[]     @relation("LeaveVoidedBy")
   createdBlockedDates        BlockedDate[]             @relation("BlockedDateCreatedBy")
-  auditLogs                  AuditLog[]                @relation("AuditActor")
 
   @@index([role, status])
 }
@@ -378,31 +378,4 @@ model CompensatoryConsumption {
   @@unique([leaveRequestId, workRecordId])
   @@index([employeeId, createdAt])
   @@index([workRecordId])
-}
-
-// ==========================================
-// AUDITORÍA TRANSVERSAL
-// ==========================================
-
-model AuditLog {
-  id            String   @id @default(cuid())
-  actorId       String
-  actorRole     Role
-  action        String
-  entityType    String
-  entityId      String
-  departmentId  String?
-  reason        String?
-  previousState Json?
-  newState      Json?
-  ipAddress     String?
-  createdAt     DateTime @default(now())
-
-  actor      User        @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
-  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-
-  @@index([entityType, entityId])
-  @@index([actorId, createdAt])
-  @@index([departmentId, createdAt])
-  @@index([createdAt])
 }

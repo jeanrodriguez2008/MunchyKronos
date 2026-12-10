@@ -29,7 +29,6 @@ export const PERMISSIONS = {
   DASHBOARD_VIEW_ALL: 'dashboard:view_all',
   DASHBOARD_VIEW_DEPARTMENT: 'dashboard:view_department',
   PAYROLL_EXPORT: 'payroll:export',
-  AUDIT_READ: 'audit:read',
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];

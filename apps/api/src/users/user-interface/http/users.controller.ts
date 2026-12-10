@@ -20,8 +20,6 @@ import { UsersService } from '../../application/use-cases/users.service';
 import {
   AssignDepartmentManagerDto,
   assignDepartmentManagerSchema,
-  AuditLogQueryDto,
-  auditLogQuerySchema,
   CreateDepartmentDto,
   createDepartmentSchema,
   CreateEmployeeDto,
@@ -230,14 +228,3 @@ export class UsersController {
   }
 }
 
-@Controller('audit-logs')
-@Roles('ADMIN')
-export class AuditLogsController {
-  constructor(private readonly usersService: UsersService) {}
-
-  @Get()
-  @RequirePermissions(PERMISSIONS.AUDIT_READ)
-  list(@Query(new ZodValidationPipe(auditLogQuerySchema)) query: AuditLogQueryDto) {
-    return this.usersService.listAuditLogs(query);
-  }
-}

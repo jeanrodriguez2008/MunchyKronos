@@ -7,7 +7,6 @@ import {
   UserRole,
 } from '../../shared/security/permissions.constants';
 import {
-  AuditLogFilter,
   CreateDepartmentInput,
   CreateEmployeeInput,
   CreatePositionInput,
@@ -19,7 +18,6 @@ import {
   UsersRepositoryPort,
 } from '../application/ports/users-repository.port';
 import {
-  AuditLogRecord,
   DepartmentEntity,
   EmployeeEntity,
   PositionEntity,
@@ -351,50 +349,6 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
 
       await tx.user.delete({ where: { id } });
     });
-  }
-
-  async listAuditLogs(
-    filter: AuditLogFilter,
-  ): Promise<{ items: AuditLogRecord[]; total: number }> {
-    const where: Prisma.AuditLogWhereInput = {};
-    if (filter.entityType) where.entityType = filter.entityType;
-    if (filter.actorId) where.actorId = filter.actorId;
-    if (filter.departmentId) where.departmentId = filter.departmentId;
-    if (filter.from || filter.to) {
-      where.createdAt = {
-        ...(filter.from ? { gte: filter.from } : {}),
-        ...(filter.to ? { lte: filter.to } : {}),
-      };
-    }
-
-    const [items, total] = await Promise.all([
-      this.prisma.auditLog.findMany({
-        where,
-        include: { actor: { select: { email: true } } },
-        orderBy: { createdAt: 'desc' },
-        take: filter.limit ?? 50,
-        skip: filter.offset ?? 0,
-      }),
-      this.prisma.auditLog.count({ where }),
-    ]);
-
-    return {
-      total,
-      items: items.map((row) => ({
-        id: row.id,
-        actorId: row.actorId,
-        actorEmail: row.actor.email,
-        actorRole: row.actorRole as UserRole,
-        action: row.action,
-        entityType: row.entityType,
-        entityId: row.entityId,
-        departmentId: row.departmentId,
-        reason: row.reason,
-        previousState: row.previousState as Record<string, unknown> | null,
-        newState: row.newState as Record<string, unknown> | null,
-        createdAt: row.createdAt,
-      })),
-    };
   }
 
   private mapDepartment(r: {

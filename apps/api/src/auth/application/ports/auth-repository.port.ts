@@ -15,8 +15,11 @@ export interface AuthRepositoryPort {
     email: string;
     passwordHash: string;
     status: UserStatus;
+    securityQuestion: string;
+    securityAnswerHash: string;
   }): Promise<AuthAccount>;
   emailExists(email: string): Promise<boolean>;
+  getSecurityQuestion(email: string): Promise<string | null>;
   setResetPasswordToken(
     userId: string,
     tokenHash: string | null,
