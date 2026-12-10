@@ -3,9 +3,11 @@ import { apiFetch } from '@/lib/api';
 import {
   adminEmployeeSchema,
   departmentSchema,
+  positionSchema,
   userSchema,
   type AdminEmployeeRow,
   type DepartmentRow,
+  type PositionRow,
   type UserRow,
 } from '../_schemas/admin';
 
@@ -17,6 +19,11 @@ export async function listUsers(): Promise<UserRow[]> {
 export async function listDepartments(): Promise<DepartmentRow[]> {
   const data = await apiFetch<unknown>('/api/v1/departments');
   return z.array(departmentSchema).parse(data);
+}
+
+export async function listPositions(): Promise<PositionRow[]> {
+  const data = await apiFetch<unknown>('/api/v1/positions');
+  return z.array(positionSchema).parse(data);
 }
 
 export async function listAdminEmployees(): Promise<AdminEmployeeRow[]> {

@@ -1,3 +1,4 @@
+import { EmploymentType } from '../../shared/domain/employment-type';
 import { UserStatus } from '../../shared/domain/user-status';
 import { UserRole } from '../../shared/security/permissions.constants';
 
@@ -38,6 +39,7 @@ export interface EmployeeEntity {
   positionId: string;
   positionName: string;
   userId: string | null;
+  employmentType: EmploymentType;
   availableCompensatoryBalance: number;
   isActive: boolean;
   createdAt: Date;

@@ -20,6 +20,8 @@ import { UsersService } from '../../application/use-cases/users.service';
 import {
   AssignDepartmentManagerDto,
   assignDepartmentManagerSchema,
+  BulkCreateEmployeesDto,
+  bulkCreateEmployeesSchema,
   CreateDepartmentDto,
   createDepartmentSchema,
   CreateEmployeeDto,
@@ -70,6 +72,13 @@ export class DepartmentsController {
     @Body(new ZodValidationPipe(updateDepartmentSchema)) dto: UpdateDepartmentDto,
   ) {
     return this.usersService.updateDepartment(user, id, dto);
+  }
+
+  @Delete(':id')
+  @Roles('ADMIN')
+  @RequirePermissions(PERMISSIONS.DEPARTMENT_MANAGE)
+  remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return this.usersService.deleteDepartment(user, id);
   }
 
   @Post(':id/managers')
@@ -165,6 +174,23 @@ export class EmployeesController {
     @Body(new ZodValidationPipe(updateEmployeeSchema)) dto: UpdateEmployeeDto,
   ) {
     return this.usersService.updateEmployee(user, id, dto);
+  }
+
+  @Delete(':id')
+  @Roles('ADMIN')
+  @RequirePermissions(PERMISSIONS.EMPLOYEE_MANAGE)
+  remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return this.usersService.deleteEmployee(user, id);
+  }
+
+  @Post('bulk')
+  @Roles('ADMIN')
+  @RequirePermissions(PERMISSIONS.EMPLOYEE_MANAGE)
+  bulkCreate(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body(new ZodValidationPipe(bulkCreateEmployeesSchema)) dto: BulkCreateEmployeesDto,
+  ) {
+    return this.usersService.bulkCreateEmployees(user, dto.employees);
   }
 }
 

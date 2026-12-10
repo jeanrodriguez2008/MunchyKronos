@@ -24,6 +24,11 @@ enum UserStatus {
   BLOCKED
 }
 
+enum EmploymentType {
+  FIJO
+  CONTRATADO
+}
+
 enum WeekendDayType {
   SATURDAY
   SUNDAY
@@ -169,6 +174,7 @@ model Employee {
   departmentId        String
   positionId          String
   userId              String?  @unique
+  employmentType      EmploymentType @default(FIJO)
   isActive            Boolean  @default(true)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt

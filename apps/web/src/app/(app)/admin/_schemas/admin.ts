@@ -23,6 +23,14 @@ export const departmentSchema = z.object({
 });
 export type DepartmentRow = z.infer<typeof departmentSchema>;
 
+export const positionSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+  departmentId: z.string().nullable(),
+});
+export type PositionRow = z.infer<typeof positionSchema>;
+
 export const adminEmployeeSchema = z.object({
   id: z.string(),
   employeeCode: z.string(),
@@ -31,10 +39,42 @@ export const adminEmployeeSchema = z.object({
   lastName: z.string(),
   departmentName: z.string(),
   positionName: z.string(),
+  employmentType: z.enum(['FIJO', 'CONTRATADO']),
   availableCompensatoryBalance: z.number(),
   isActive: z.boolean(),
 });
 export type AdminEmployeeRow = z.infer<typeof adminEmployeeSchema>;
+
+export const departmentFormSchema = z.object({
+  code: z.string().min(2, 'Código de al menos 2 caracteres.').max(16),
+  name: z.string().min(2, 'Nombre de al menos 2 caracteres.').max(120),
+  description: z.string().max(300).optional(),
+  defaultDailyHours: z.coerce.number().min(1).max(24).optional(),
+  highBalanceAlertThreshold: z.coerce.number().min(0.5).max(100).optional(),
+});
+
+export const employeeFormSchema = z.object({
+  employeeCode: z.string().min(2, 'Código de al menos 2 caracteres.').max(32),
+  nationalId: z.string().min(5, 'Cédula inválida.').max(32),
+  firstName: z.string().min(2, 'Nombre de al menos 2 caracteres.').max(80),
+  lastName: z.string().min(2, 'Apellido de al menos 2 caracteres.').max(80),
+  hireDate: z.string().min(1, 'Selecciona la fecha de contratación.'),
+  departmentId: z.string().min(1, 'Selecciona el departamento.'),
+  positionId: z.string().min(1, 'Selecciona el cargo.'),
+  employmentType: z.enum(['FIJO', 'CONTRATADO']),
+});
+
+export const bulkEmployeeSchema = z.object({
+  employeeCode: z.string().min(2).max(32),
+  nationalId: z.string().min(5).max(32),
+  firstName: z.string().min(2).max(80),
+  lastName: z.string().min(2).max(80),
+  hireDate: z.string().min(1),
+  departmentId: z.string().min(1),
+  positionId: z.string().min(1),
+  employmentType: z.enum(['FIJO', 'CONTRATADO']),
+});
+export type BulkEmployee = z.infer<typeof bulkEmployeeSchema>;
 
 export const createUserSchema = z.object({
   email: z.string().trim().email('Correo inválido.'),

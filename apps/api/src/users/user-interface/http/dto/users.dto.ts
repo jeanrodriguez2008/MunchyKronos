@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EMPLOYMENT_TYPES } from '../../../../shared/domain/employment-type';
 import { USER_STATUSES } from '../../../../shared/domain/user-status';
 import { USER_ROLES } from '../../../../shared/security/permissions.constants';
 
@@ -45,6 +46,7 @@ export const createEmployeeSchema = z.object({
   weeklyScheduledDays: z.number().int().min(1).max(7).optional(),
   departmentId: z.string().min(1),
   positionId: z.string().min(1),
+  employmentType: z.enum(EMPLOYMENT_TYPES).optional(),
 });
 export type CreateEmployeeDto = z.infer<typeof createEmployeeSchema>;
 
@@ -55,9 +57,15 @@ export const updateEmployeeSchema = z.object({
   weeklyScheduledDays: z.number().int().min(1).max(7).optional(),
   departmentId: z.string().min(1).optional(),
   positionId: z.string().min(1).optional(),
+  employmentType: z.enum(EMPLOYMENT_TYPES).optional(),
   isActive: z.boolean().optional(),
 });
 export type UpdateEmployeeDto = z.infer<typeof updateEmployeeSchema>;
+
+export const bulkCreateEmployeesSchema = z.object({
+  employees: z.array(createEmployeeSchema).min(1).max(500),
+});
+export type BulkCreateEmployeesDto = z.infer<typeof bulkCreateEmployeesSchema>;
 
 export const createUserSchema = z.object({
   email: z.string().email(),

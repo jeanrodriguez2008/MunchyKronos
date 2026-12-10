@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, Role } from '@prisma/client';
+import { EmploymentType, Prisma, Role } from '@prisma/client';
 import { UserStatus } from '../../shared/domain/user-status';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import {
@@ -167,6 +167,7 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
         weeklyScheduledDays: input.weeklyScheduledDays ?? 5,
         departmentId: input.departmentId,
         positionId: input.positionId,
+        employmentType: (input.employmentType as EmploymentType) ?? EmploymentType.FIJO,
         compensatoryBalance: { create: {} },
       },
       include: {
@@ -189,6 +190,37 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
       },
     });
     return this.mapEmployee(record);
+  }
+
+  async deleteEmployee(id: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      // El balance compensatorio se crea automáticamente; eliminarlo permite
+      // borrar trabajadores sin actividad. Si hay registros reales (compensatorios,
+      // permisos, ledger), la FK Restrict hará fallar la transacción.
+      await tx.compensatoryBalance.deleteMany({ where: { employeeId: id } });
+      await tx.employee.delete({ where: { id } });
+    });
+  }
+
+  async deleteDepartment(id: string): Promise<void> {
+    await this.prisma.department.delete({ where: { id } });
+  }
+
+  async bulkCreateEmployees(
+    inputs: CreateEmployeeInput[],
+  ): Promise<{ created: number; errors: string[] }> {
+    let created = 0;
+    const errors: string[] = [];
+    for (const input of inputs) {
+      try {
+        await this.createEmployee(input);
+        created++;
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : 'Error desconocido';
+        errors.push(`${input.employeeCode}: ${msg}`);
+      }
+    }
+    return { created, errors };
   }
 
   async listUsers(): Promise<UserEntity[]> {
@@ -391,6 +423,7 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
     positionId: string;
     position: { name: string };
     userId: string | null;
+    employmentType: string;
     compensatoryBalance: { availableBalance: unknown } | null;
     isActive: boolean;
     createdAt: Date;
@@ -410,6 +443,7 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
       positionId: r.positionId,
       positionName: r.position.name,
       userId: r.userId,
+      employmentType: r.employmentType as EmploymentType,
       availableCompensatoryBalance: Number(r.compensatoryBalance?.availableBalance ?? 0),
       isActive: r.isActive,
       createdAt: r.createdAt,

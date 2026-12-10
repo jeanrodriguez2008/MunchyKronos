@@ -1,3 +1,4 @@
+import { EmploymentType } from '../../../shared/domain/employment-type';
 import { UserStatus } from '../../../shared/domain/user-status';
 import { UserRole } from '../../../shared/security/permissions.constants';
 import {
@@ -47,6 +48,7 @@ export interface CreateEmployeeInput {
   weeklyScheduledDays?: number;
   departmentId: string;
   positionId: string;
+  employmentType?: EmploymentType;
 }
 
 export interface UpdateEmployeeInput {
@@ -56,6 +58,7 @@ export interface UpdateEmployeeInput {
   weeklyScheduledDays?: number;
   departmentId?: string;
   positionId?: string;
+  employmentType?: EmploymentType;
   isActive?: boolean;
 }
 
@@ -98,6 +101,11 @@ export interface UsersRepositoryPort {
   findEmployeeById(id: string): Promise<EmployeeEntity | null>;
   createEmployee(input: CreateEmployeeInput): Promise<EmployeeEntity>;
   updateEmployee(id: string, input: UpdateEmployeeInput): Promise<EmployeeEntity>;
+  deleteEmployee(id: string): Promise<void>;
+  deleteDepartment(id: string): Promise<void>;
+  bulkCreateEmployees(
+    inputs: CreateEmployeeInput[],
+  ): Promise<{ created: number; errors: string[] }>;
 
   listUsers(): Promise<UserEntity[]>;
   findUserById(id: string): Promise<UserEntity | null>;

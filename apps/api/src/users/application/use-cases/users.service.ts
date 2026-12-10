@@ -4,6 +4,7 @@ import {
   PasswordHasherPort,
 } from '../../../auth/application/ports/password-hasher.port';
 import {
+  ConflictDomainError,
   ForbiddenDomainError,
   NotFoundDomainError,
   ValidationDomainError,
@@ -181,6 +182,49 @@ export class UsersService {
     const updated = await this.usersRepo.updateEmployee(id, input);
     
     return updated;
+  }
+
+  async deleteEmployee(actor: AuthenticatedUser, id: string) {
+    const existing = await this.usersRepo.findEmployeeById(id);
+    if (!existing) {
+      throw new NotFoundDomainError('Trabajador no encontrado.');
+    }
+
+    try {
+      await this.usersRepo.deleteEmployee(id);
+    } catch {
+      throw new ConflictDomainError(
+        'No se puede eliminar el trabajador porque tiene registros asociados (compensatorios, permisos, etc.).',
+      );
+    }
+
+    return { message: 'Trabajador eliminado correctamente.' };
+  }
+
+  async deleteDepartment(actor: AuthenticatedUser, id: string) {
+    const existing = await this.usersRepo.findDepartmentById(id);
+    if (!existing) {
+      throw new NotFoundDomainError('Departamento no encontrado.');
+    }
+
+    try {
+      await this.usersRepo.deleteDepartment(id);
+    } catch {
+      throw new ConflictDomainError(
+        'No se puede eliminar el departamento porque tiene trabajadores, cargos o registros asociados.',
+      );
+    }
+
+    return { message: 'Departamento eliminado correctamente.' };
+  }
+
+  async bulkCreateEmployees(actor: AuthenticatedUser, inputs: CreateEmployeeInput[]) {
+    const result = await this.usersRepo.bulkCreateEmployees(inputs);
+    return {
+      message: `Carga masiva completada: ${result.created} trabajadores creados.`,
+      created: result.created,
+      errors: result.errors,
+    };
   }
 
   // ==========================================

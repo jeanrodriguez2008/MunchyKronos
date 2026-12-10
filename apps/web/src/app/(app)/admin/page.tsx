@@ -3,11 +3,12 @@ import { getSession } from '@/lib/auth';
 import {
   listAdminEmployees,
   listDepartments,
+  listPositions,
   listUsers,
 } from './_services/admin';
 import { CreateUserForm } from './_components/create-user-form';
-import { DepartmentsTable } from './_components/departments-table';
-import { EmployeesTable } from './_components/employees-table';
+import { DepartmentsManagement } from './_components/departments-management';
+import { EmployeesManagement } from './_components/employees-management';
 import { UsersTable } from './_components/users-table';
 
 export default async function AdminPage() {
@@ -15,10 +16,11 @@ export default async function AdminPage() {
   if (!session) return null;
   if (session.role !== 'ADMIN') redirect('/dashboard');
 
-  const [users, departments, employees] = await Promise.all([
+  const [users, departments, employees, positions] = await Promise.all([
     listUsers().catch(() => []),
     listDepartments().catch(() => []),
     listAdminEmployees().catch(() => []),
+    listPositions().catch(() => []),
   ]);
 
   return (
@@ -35,8 +37,12 @@ export default async function AdminPage() {
         <UsersTable users={users} currentUserId={session.id} />
       </div>
 
-      <DepartmentsTable departments={departments} />
-      <EmployeesTable employees={employees} />
+      <DepartmentsManagement departments={departments} />
+      <EmployeesManagement
+        employees={employees}
+        departments={departments}
+        positions={positions}
+      />
     </div>
   );
 }
