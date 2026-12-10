@@ -81,7 +81,14 @@ export function LeaveTable({
                 return (
                   <TableRow key={l.id}>
                     <TableCell className="font-medium">{l.employeeName ?? '—'}</TableCell>
-                    <TableCell>{CLASS_LABELS[l.classification] ?? l.classification}</TableCell>
+                    <TableCell>
+                      {CLASS_LABELS[l.classification] ?? l.classification}
+                      {l.overrideReason ? (
+                        <Badge variant="warning" className="ml-2" title={l.overrideReason}>
+                          Excepción
+                        </Badge>
+                      ) : null}
+                    </TableCell>
                     <TableCell>
                       {fmtDate(l.startDate)}
                       {!sameDay ? ` — ${fmtDate(l.endDate)}` : ''}

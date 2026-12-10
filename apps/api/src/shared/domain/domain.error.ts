@@ -4,7 +4,8 @@ export type DomainErrorCode =
   | 'FORBIDDEN'
   | 'CONFLICT'
   | 'INSUFFICIENT_BALANCE'
-  | 'POLICY_VIOLATION';
+  | 'POLICY_VIOLATION'
+  | 'COMPENSATORY_EXPIRED';
 
 /**
  * Error base de dominio agnóstico de HTTP y ORM.
@@ -57,5 +58,15 @@ export class InsufficientBalanceError extends DomainError {
 export class PolicyViolationError extends DomainError {
   constructor(message: string, details?: Record<string, unknown>) {
     super('POLICY_VIOLATION', message, details);
+  }
+}
+
+export class CompensatoryExpiredError extends DomainError {
+  constructor(enjoyable: number, requested: number) {
+    super(
+      'COMPENSATORY_EXPIRED',
+      `No es posible disfrutar el día compensatorio: debe hacerse dentro de los 5 días hábiles posteriores a su generación (saldo vigente: ${enjoyable}, solicitado: ${requested}). Un administrador puede aprobar una excepción con motivo.`,
+      { enjoyable, requested },
+    );
   }
 }

@@ -44,6 +44,7 @@ export const leaveSchema = z.object({
   reviewedAt: z.string().nullable(),
   reviewComment: z.string().nullable(),
   responseMinutes: z.number().nullable(),
+  overrideReason: z.string().nullable(),
   employeeName: z.string().optional(),
   departmentName: z.string().optional(),
 });
@@ -62,6 +63,7 @@ export const submitLeaveSchema = z.object({
   endTime: z.string().optional(),
   reasonCategory: z.enum(REASON_CATEGORIES),
   reasonDetail: z.string().min(5, 'Detalle el motivo (mín. 5 caracteres).').max(500),
+  overrideReason: z.string().max(400).optional(),
 });
 
 export const reviewSchema = z.object({

@@ -37,7 +37,7 @@ export default async function AbsencesPage() {
           </p>
         </header>
 
-        <SubmitForm employees={[]} canSelectEmployee={false} />
+        <SubmitForm employees={[]} canSelectEmployee={false} canOverride={false} />
         <LeaveTable
           leaves={leaves}
           canReview={false}
@@ -62,7 +62,11 @@ export default async function AbsencesPage() {
       </header>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <SubmitForm employees={employees} canSelectEmployee />
+        <SubmitForm
+          employees={employees}
+          canSelectEmployee
+          canOverride={session.role === 'ADMIN'}
+        />
         <UnplannedForm employees={employees} />
       </div>
 

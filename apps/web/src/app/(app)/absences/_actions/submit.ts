@@ -23,6 +23,7 @@ export async function submitLeaveAction(
     endTime: formData.get('endTime') || undefined,
     reasonCategory: formData.get('reasonCategory'),
     reasonDetail: formData.get('reasonDetail'),
+    overrideReason: formData.get('overrideReason') || undefined,
   });
 
   if (!parsed.success) {
@@ -39,6 +40,7 @@ export async function submitLeaveAction(
     endTime: parsed.data.endTime || null,
     reasonCategory: parsed.data.reasonCategory,
     reasonDetail: parsed.data.reasonDetail,
+    overrideReason: parsed.data.overrideReason || null,
   };
 
   try {

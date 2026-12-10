@@ -22,6 +22,7 @@ export const submitLeaveRequestSchema = z.object({
   reasonDetail: z.string().min(5, 'El motivo detallado debe tener al menos 5 caracteres.').max(500),
   attachmentUrl: z.string().url().nullable().optional(),
   attachmentName: z.string().max(150).nullable().optional(),
+  overrideReason: z.string().max(400).nullable().optional(),
 });
 export type SubmitLeaveRequestDto = z.infer<typeof submitLeaveRequestSchema>;
 

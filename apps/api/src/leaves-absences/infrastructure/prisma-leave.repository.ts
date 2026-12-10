@@ -45,6 +45,21 @@ export class PrismaLeaveRepository implements LeaveRepositoryPort {
     };
   }
 
+  async getEnjoyableCompensatoryBalance(employeeId: string): Promise<number> {
+    // Saldo "vigente": días generados dentro de los últimos 5 días hábiles y aún no disfrutados.
+    const since = subtractBusinessDays(new Date(), 5);
+    const records = await this.prisma.compensatoryWorkRecord.findMany({
+      where: {
+        employeeId,
+        status: CompensatoryRecordStatus.CERTIFIED,
+        daysRemaining: { gt: 0 },
+        workDate: { gte: since },
+      },
+      select: { daysRemaining: true },
+    });
+    return roundDays(records.reduce((sum, r) => sum + Number(r.daysRemaining), 0));
+  }
+
   async getActiveHolidayIsoDates(from: Date, to: Date): Promise<Set<string>> {
     const holidays = await this.prisma.holiday.findMany({
       where: {
@@ -113,6 +128,7 @@ export class PrismaLeaveRepository implements LeaveRepositoryPort {
         reviewedAt: entity.reviewedAt,
         reviewComment: entity.reviewComment,
         responseMinutes: entity.responseMinutes,
+        overrideReason: entity.overrideReason,
       },
       include: {
         employee: { select: { firstName: true, lastName: true } },
@@ -362,4 +378,15 @@ export class PrismaLeaveRepository implements LeaveRepositoryPort {
       return LeaveMapper.toDomain(updated);
     });
   }
+}
+
+function subtractBusinessDays(date: Date, n: number): Date {
+  const d = new Date(date);
+  let count = 0;
+  while (count < n) {
+    d.setUTCDate(d.getUTCDate() - 1);
+    const dow = d.getUTCDay();
+    if (dow !== 0 && dow !== 6) count++;
+  }
+  return d;
 }

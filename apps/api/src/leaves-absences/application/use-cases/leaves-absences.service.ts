@@ -63,6 +63,7 @@ export class LeavesAbsencesService {
       reasonDetail: string;
       attachmentUrl?: string | null;
       attachmentName?: string | null;
+      overrideReason?: string | null;
     },
   ) {
     const targetEmployeeId =
@@ -102,11 +103,25 @@ export class LeavesAbsencesService {
       );
     }
 
+    const bypassExpiryOverride =
+      input.classification === 'COMPENSATORIO_DISFRUTADO' &&
+      actor.role === 'ADMIN' &&
+      !!input.overrideReason &&
+      input.overrideReason.trim().length >= 5;
+
+    const enjoyableCompensatoryBalance =
+      input.classification === 'COMPENSATORIO_DISFRUTADO'
+        ? await this.repo.getEnjoyableCompensatoryBalance(employee.id)
+        : undefined;
+
     const entity = LeaveRequestFactory.create({
       employeeId: employee.id,
       departmentId: employee.departmentId,
       dailyScheduledHours: employee.dailyScheduledHours,
       availableCompensatoryBalance: employee.availableCompensatoryBalance,
+      enjoyableCompensatoryBalance,
+      bypassExpiryOverride,
+      overrideReason: input.overrideReason ?? null,
       classification: input.classification,
       origin: actor.role === 'ADMIN' && input.employeeId ? 'ADMIN_ENTRY' : 'EMPLOYEE_REQUEST',
       startDate,

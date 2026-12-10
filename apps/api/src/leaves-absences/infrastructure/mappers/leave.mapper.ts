@@ -42,6 +42,7 @@ export class LeaveMapper {
       row.voidedById,
       row.voidedAt,
       row.voidReason,
+      row.overrideReason,
       row.employee ? `${row.employee.firstName} ${row.employee.lastName}` : undefined,
       row.department?.name,
     );

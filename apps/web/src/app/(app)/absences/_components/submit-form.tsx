@@ -32,12 +32,15 @@ const REASON_OPTIONS: Array<[string, string]> = [
 export function SubmitForm({
   employees,
   canSelectEmployee,
+  canOverride,
 }: {
   employees: Employee[];
   canSelectEmployee: boolean;
+  canOverride: boolean;
 }) {
   const [state, action, pending] = useActionState(submitLeaveAction, initialState);
   const [duration, setDuration] = useState('FULL_DAY');
+  const [classification, setClassification] = useState('PERMISO_PERSONAL_REMUNERADO');
 
   return (
     <Card>
@@ -68,6 +71,7 @@ export function SubmitForm({
               name="classification"
               required
               defaultValue="PERMISO_PERSONAL_REMUNERADO"
+              onChange={(e) => setClassification(e.target.value)}
             >
               <option value="COMPENSATORIO_DISFRUTADO">Disfrute de compensatorio</option>
               <option value="PERMISO_PERSONAL_REMUNERADO">Permiso personal (remunerado)</option>
@@ -136,6 +140,23 @@ export function SubmitForm({
             <Label htmlFor="reasonDetail">Detalle</Label>
             <Textarea id="reasonDetail" name="reasonDetail" required placeholder="Describe el motivo…" />
           </div>
+
+          {canOverride && classification === 'COMPENSATORIO_DISFRUTADO' ? (
+            <div className="grid gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
+              <Label htmlFor="overrideReason" className="text-amber-900">
+                Motivo de excepción (solo si supera los 5 días hábiles)
+              </Label>
+              <Textarea
+                id="overrideReason"
+                name="overrideReason"
+                placeholder="Justifica por qué se autoriza el disfrute fuera del plazo…"
+                className="bg-white"
+              />
+              <p className="text-xs text-amber-800">
+                Como administrador puedes autorizar el disfrute vencido indicando el motivo.
+              </p>
+            </div>
+          ) : null}
 
           {state.error ? (
             <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">

@@ -26,6 +26,7 @@ export interface LeaveFilter {
 
 export interface LeaveRepositoryPort {
   getEmployeeContext(employeeId: string): Promise<LeaveEmployeeContext | null>;
+  getEnjoyableCompensatoryBalance(employeeId: string): Promise<number>;
   getActiveHolidayIsoDates(from: Date, to: Date): Promise<Set<string>>;
   findBlockedDateReason(
     departmentId: string,

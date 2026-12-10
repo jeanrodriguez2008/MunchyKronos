@@ -39,6 +39,7 @@ export class LeaveAbsenceRequestEntity {
     public voidedById: string | null = null,
     public voidedAt: Date | null = null,
     public voidReason: string | null = null,
+    public readonly overrideReason: string | null = null,
     public employeeName?: string,
     public departmentName?: string,
   ) {}

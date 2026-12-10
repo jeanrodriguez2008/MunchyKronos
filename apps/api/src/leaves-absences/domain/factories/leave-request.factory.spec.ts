@@ -1,4 +1,5 @@
 import {
+  CompensatoryExpiredError,
   ForbiddenDomainError,
   InsufficientBalanceError,
   PolicyViolationError,
@@ -12,6 +13,7 @@ describe('LeaveRequestFactory & LeaveAbsenceRequestEntity', () => {
     departmentId: 'dept-1',
     dailyScheduledHours: 8,
     availableCompensatoryBalance: 2.0,
+    enjoyableCompensatoryBalance: 2.0,
     classification: 'COMPENSATORIO_DISFRUTADO' as const,
     origin: 'EMPLOYEE_REQUEST' as const,
     startDate: new Date('2026-12-07T00:00:00Z'), // Lunes
@@ -37,6 +39,26 @@ describe('LeaveRequestFactory & LeaveAbsenceRequestEntity', () => {
         availableCompensatoryBalance: 1.5,
       }),
     ).toThrow(InsufficientBalanceError);
+  });
+
+  it('lanza CompensatoryExpiredError si el saldo vigente (5 días hábiles) es insuficiente', () => {
+    expect(() =>
+      LeaveRequestFactory.create({
+        ...baseProps,
+        enjoyableCompensatoryBalance: 1.0,
+      }),
+    ).toThrow(CompensatoryExpiredError);
+  });
+
+  it('permite el disfrute vencido si se indica excepción con motivo (bypassExpiryOverride)', () => {
+    const req = LeaveRequestFactory.create({
+      ...baseProps,
+      enjoyableCompensatoryBalance: 0,
+      bypassExpiryOverride: true,
+      overrideReason: 'Excepción aprobada por dirección',
+    });
+    expect(req.status).toBe('PENDING');
+    expect(req.overrideReason).toBe('Excepción aprobada por dirección');
   });
 
   it('lanza PolicyViolationError si colisiona con una fecha bloqueada del departamento', () => {

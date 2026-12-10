@@ -1,5 +1,6 @@
 import { toUtcMidnight } from '../../../compensatory-days/domain/factories/compensatory-record.factory';
 import {
+  CompensatoryExpiredError,
   InsufficientBalanceError,
   PolicyViolationError,
   ValidationDomainError,
@@ -18,6 +19,9 @@ export interface CreateLeaveRequestProps {
   departmentId: string;
   dailyScheduledHours: number;
   availableCompensatoryBalance: number;
+  enjoyableCompensatoryBalance?: number;
+  bypassExpiryOverride?: boolean;
+  overrideReason?: string | null;
   classification: LeaveClassification;
   origin: LeaveOrigin;
   startDate: Date;
@@ -64,6 +68,17 @@ export class LeaveRequestFactory {
       if (props.availableCompensatoryBalance + 1e-9 < daysRequested) {
         throw new InsufficientBalanceError(
           props.availableCompensatoryBalance,
+          daysRequested,
+        );
+      }
+      // Regla dura: el disfrute debe ocurrir dentro de los 5 días hábiles posteriores
+      // a la generación. Solo un ADMIN puede hacer una excepción con motivo.
+      if (
+        !props.bypassExpiryOverride &&
+        (props.enjoyableCompensatoryBalance ?? 0) + 1e-9 < daysRequested
+      ) {
+        throw new CompensatoryExpiredError(
+          props.enjoyableCompensatoryBalance ?? 0,
           daysRequested,
         );
       }
@@ -115,6 +130,10 @@ export class LeaveRequestFactory {
       isUnplannedDirect ? now : null,
       isUnplannedDirect ? 'Registro directo de inasistencia por responsable de área.' : null,
       isUnplannedDirect ? 0 : null,
+      null,
+      null,
+      null,
+      props.overrideReason ?? null,
     );
   }
 }

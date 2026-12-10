@@ -348,6 +348,7 @@ model LeaveAbsenceRequest {
   voidedById      String?
   voidedAt        DateTime?
   voidReason      String?
+  overrideReason  String? // motivo de excepción del ADMIN al tope de 5 días hábiles
   createdAt       DateTime               @default(now())
   updatedAt       DateTime               @updatedAt
 
