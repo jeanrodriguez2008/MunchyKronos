@@ -18,8 +18,8 @@ services:
     preDeployCommand: pnpm --filter @munchykronos/api prisma:migrate && pnpm --filter @munchykronos/api prisma:seed
     startCommand: pnpm --filter @munchykronos/api start:prod
     envVars:
-      - key: NODE_ENV
-        value: production
+      # NOTA: no definir NODE_ENV=production aquí: pnpm omitiría las
+      # devDependencies (prisma, @nestjs/cli, tsx) y el build fallaría.
       - key: CORS_ORIGIN
         value: http://localhost:3000
       - key: DATABASE_URL
