@@ -69,9 +69,9 @@ export async function EmployeeDashboard({ session }: { session: SessionUser }) {
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">
-              El detalle de tus fines de semana trabajados y permisos solicitados estará disponible
-              en las secciones <span className="font-medium text-foreground">Compensatorios</span> y{' '}
-              <span className="font-medium text-foreground">Permisos y ausencias</span>.
+              El detalle de tus fines de semana trabajados y días compensatorios está disponible en
+              la sección{' '}
+              <span className="font-medium text-foreground">Compensatorios</span>.
             </p>
           </CardContent>
         </Card>
