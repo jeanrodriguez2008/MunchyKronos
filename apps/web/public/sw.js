@@ -10,6 +10,11 @@ self.addEventListener('push', (event) => {
     body: data.body,
     icon: '/icon-192.png',
     badge: '/icon-192.png',
+    // Vibración (Android): vibra 200ms, pausa 100ms, vibra 200ms.
+    vibrate: [200, 100, 200],
+    // Sonido personalizado (Chrome/Android). Otros navegadores usan el sonido
+    // por defecto del sistema, ya que no es una notificación silenciosa.
+    sound: new URL('/notification-sound.wav', self.location.origin).href,
     data: { url: '/notifications' },
   };
 
