@@ -7,10 +7,12 @@ import {
 } from '@prisma/client';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import {
+  AnniversaryItem,
   CompensatoryLiabilityDeptKpi,
   DashboardKpiSummary,
   DepartmentAbsenteeismKpi,
   DepartmentSlaItem,
+  GenderDemographics,
   KpiFilter,
   KpiQueryPort,
   PayrollAlertRow,
@@ -43,6 +45,16 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
           : {}),
     };
 
+    // Si se filtra por sede, resolver los IDs de trabajadores de esa sede.
+    const locationEmployeeIds = filter.locationId
+      ? (
+          await this.prisma.employee.findMany({
+            where: { locationId: filter.locationId },
+            select: { id: true },
+          })
+        ).map((e) => e.id)
+      : undefined;
+
     const [departments, employees, holidays, leaves, compRecords] = await Promise.all([
       this.prisma.department.findMany({
         where: deptWhere,
@@ -56,9 +68,11 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
             : filter.departmentId
               ? { departmentId: filter.departmentId }
               : {}),
+          ...(filter.locationId ? { locationId: filter.locationId } : {}),
         },
         include: {
           compensatoryBalance: { select: { availableBalance: true } },
+          location: { select: { name: true } },
         },
       }),
       this.prisma.holiday.findMany({
@@ -75,6 +89,7 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
             : filter.departmentId
               ? { departmentId: filter.departmentId }
               : {}),
+          ...(locationEmployeeIds ? { employeeId: { in: locationEmployeeIds } } : {}),
           ...(filter.classification
             ? { classification: filter.classification as LeaveClassification }
             : {}),
@@ -91,6 +106,7 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
             : filter.departmentId
               ? { departmentId: filter.departmentId }
               : {}),
+          ...(locationEmployeeIds ? { employeeId: { in: locationEmployeeIds } } : {}),
           workDate: { gte: filter.from, lte: filter.to },
         },
       }),
@@ -108,6 +124,7 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
           : filter.departmentId
             ? { departmentId: filter.departmentId }
             : {}),
+        ...(locationEmployeeIds ? { employeeId: { in: locationEmployeeIds } } : {}),
       },
       select: { employeeId: true, departmentId: true },
     });
@@ -122,6 +139,7 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
           : filter.departmentId
             ? { departmentId: filter.departmentId }
             : {}),
+        ...(locationEmployeeIds ? { employeeId: { in: locationEmployeeIds } } : {}),
       },
       select: { departmentId: true },
     });
@@ -428,6 +446,37 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
       }
     }
 
+    // 6. Diversidad por sexo
+    const maleCount = employees.filter((e) => e.gender === 'M').length;
+    const femaleCount = employees.filter((e) => e.gender === 'F').length;
+    const demographics: GenderDemographics = {
+      male: maleCount,
+      female: femaleCount,
+      total: employees.length,
+      femalePct: employees.length > 0 ? roundTwo((femaleCount / employees.length) * 100) : 0,
+    };
+
+    // 7. Aniversarios laborales (hitos de 5 en 5 años, en el mes actual)
+    const now = new Date();
+    const currentMonth = now.getUTCMonth();
+    const currentYear = now.getUTCFullYear();
+    const anniversaries: AnniversaryItem[] = [];
+    for (const emp of employees) {
+      const years = currentYear - emp.hireDate.getUTCFullYear();
+      if (years < 5 || years % 5 !== 0) continue;
+      if (emp.hireDate.getUTCMonth() !== currentMonth) continue;
+      const dept = deptNameMap.get(emp.departmentId);
+      anniversaries.push({
+        employeeId: emp.id,
+        employeeCode: emp.employeeCode,
+        fullName: `${emp.firstName} ${emp.lastName}`,
+        departmentName: dept?.name ?? '',
+        locationName: emp.location?.name ?? null,
+        years,
+      });
+    }
+    anniversaries.sort((a, b) => b.years - a.years);
+
     return {
       range: {
         from: filter.from.toISOString().slice(0, 10),
@@ -469,10 +518,21 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
         byDepartment: ruleViolationsByDept,
         top5: ruleViolationsTop5,
       },
+      demographics,
+      anniversaries,
     };
   }
 
   async getPayrollExportRows(filter: KpiFilter): Promise<PayrollExportRow[]> {
+    const locationEmployeeIds = filter.locationId
+      ? (
+          await this.prisma.employee.findMany({
+            where: { locationId: filter.locationId },
+            select: { id: true },
+          })
+        ).map((e) => e.id)
+      : undefined;
+
     const employees = await this.prisma.employee.findMany({
       where: {
         isActive: true,
@@ -481,10 +541,12 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
           : filter.departmentId
             ? { departmentId: filter.departmentId }
             : {}),
+        ...(filter.locationId ? { locationId: filter.locationId } : {}),
       },
       include: {
         department: { select: { name: true } },
         position: { select: { name: true } },
+        location: { select: { name: true } },
         compensatoryBalance: { select: { availableBalance: true } },
       },
       orderBy: [{ department: { name: 'asc' } }, { lastName: 'asc' }],
@@ -501,6 +563,7 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
             : filter.departmentId
               ? { departmentId: filter.departmentId }
               : {}),
+          ...(locationEmployeeIds ? { employeeId: { in: locationEmployeeIds } } : {}),
         },
       }),
       this.prisma.compensatoryWorkRecord.findMany({
@@ -512,6 +575,7 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
             : filter.departmentId
               ? { departmentId: filter.departmentId }
               : {}),
+          ...(locationEmployeeIds ? { employeeId: { in: locationEmployeeIds } } : {}),
         },
       }),
     ]);
@@ -538,8 +602,12 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
         employeeCode: emp.employeeCode,
         nationalId: emp.nationalId,
         fullName: `${emp.firstName} ${emp.lastName}`,
+        locationName: emp.location?.name ?? '',
         departmentName: emp.department.name,
         positionName: emp.position.name,
+        gender: emp.gender,
+        payrollType: emp.payrollType,
+        yearsOfService: completedYears(emp.hireDate, new Date()),
         compensatoryAvailableBalance: Number(
           emp.compensatoryBalance?.availableBalance ?? 0,
         ),
@@ -586,4 +654,13 @@ function subtractBusinessDays(date: Date, n: number): Date {
 
 function roundTwo(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+function completedYears(hire: Date, now: Date): number {
+  let years = now.getUTCFullYear() - hire.getUTCFullYear();
+  const m = now.getUTCMonth() - hire.getUTCMonth();
+  if (m < 0 || (m === 0 && now.getUTCDate() < hire.getUTCDate())) {
+    years -= 1;
+  }
+  return years < 0 ? 0 : years;
 }

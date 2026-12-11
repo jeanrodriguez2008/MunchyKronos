@@ -1,11 +1,17 @@
 import { getSession } from '@/lib/auth';
 import { listEmployees } from '@/lib/employees';
+import { listLocationOptions } from '@/lib/locations';
+import { SedeFilter } from '@/components/sede-filter';
 import { listLeaves } from './_services/absences';
 import { LeaveTable } from './_components/leave-table';
 import { SubmitForm } from './_components/submit-form';
 import { UnplannedForm } from './_components/unplanned-form';
 
-export default async function AbsencesPage() {
+export default async function AbsencesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ locationId?: string }>;
+}) {
   const session = await getSession();
   if (!session) return null;
 
@@ -47,18 +53,24 @@ export default async function AbsencesPage() {
     );
   }
 
-  const [leaves, employees] = await Promise.all([
-    listLeaves(),
+  const { locationId } = await searchParams;
+
+  const [leaves, employees, locations] = await Promise.all([
+    listLeaves({ locationId }),
     listEmployees().catch(() => []),
+    listLocationOptions().catch(() => []),
   ]);
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Permisos y ausencias</h1>
-        <p className="text-sm text-muted-foreground">
-          Gestiona solicitudes y controla el ausentismo de tu personal.
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Permisos y ausencias</h1>
+          <p className="text-sm text-muted-foreground">
+            Gestiona solicitudes y controla el ausentismo de tu personal.
+          </p>
+        </div>
+        <SedeFilter locations={locations} value={locationId} />
       </header>
 
       <div className="grid gap-6 xl:grid-cols-2">

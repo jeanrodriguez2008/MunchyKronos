@@ -1,4 +1,6 @@
 import { getSession } from '@/lib/auth';
+import { listLocationOptions } from '@/lib/locations';
+import { SedeFilter } from '@/components/sede-filter';
 import {
   getBalance,
   getDepartmentSummary,
@@ -10,7 +12,11 @@ import { CertifyForm } from './_components/certify-form';
 import { DepartmentSummary } from './_components/department-summary';
 import { WorkRecordsTable } from './_components/work-records-table';
 
-export default async function CompensatoryPage() {
+export default async function CompensatoryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ locationId?: string }>;
+}) {
   const session = await getSession();
   if (!session) return null;
 
@@ -53,19 +59,25 @@ export default async function CompensatoryPage() {
     );
   }
 
-  const [records, employees, summary] = await Promise.all([
-    listWorkRecords(),
+  const { locationId } = await searchParams;
+
+  const [records, employees, summary, locations] = await Promise.all([
+    listWorkRecords({ locationId }),
     listEmployees().catch(() => []),
-    getDepartmentSummary().catch(() => null),
+    getDepartmentSummary(locationId).catch(() => null),
+    listLocationOptions().catch(() => []),
   ]);
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Días compensatorios</h1>
-        <p className="text-sm text-muted-foreground">
-          Certificación de trabajo en fines de semana y feriados.
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Días compensatorios</h1>
+          <p className="text-sm text-muted-foreground">
+            Certificación de trabajo en fines de semana y feriados.
+          </p>
+        </div>
+        <SedeFilter locations={locations} value={locationId} />
       </header>
 
       {summary ? <DepartmentSummary summary={summary} /> : null}

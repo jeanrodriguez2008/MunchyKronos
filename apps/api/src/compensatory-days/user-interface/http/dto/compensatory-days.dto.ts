@@ -34,6 +34,7 @@ export type AdjustBalanceDto = z.infer<typeof adjustBalanceSchema>;
 export const listWorkRecordsQuerySchema = z.object({
   departmentId: z.string().optional(),
   employeeId: z.string().optional(),
+  locationId: z.string().optional(),
   status: z.enum(COMPENSATORY_RECORD_STATUSES).optional(),
   from: z.coerce.date().optional(),
   to: z.coerce.date().optional(),

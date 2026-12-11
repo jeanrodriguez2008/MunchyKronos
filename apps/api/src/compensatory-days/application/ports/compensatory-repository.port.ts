@@ -14,6 +14,7 @@ export interface WorkRecordFilter {
   departmentIds?: string[];
   departmentId?: string;
   employeeId?: string;
+  locationId?: string;
   status?: CompensatoryRecordStatus;
   from?: Date;
   to?: Date;
@@ -47,6 +48,7 @@ export interface CompensatoryRepositoryPort {
 
   getDepartmentCompensatorySummary(
     departmentIds: string[],
+    locationId?: string,
   ): Promise<DepartmentCompensatorySummary>;
 
   isOfficialHoliday(date: Date): Promise<boolean>;

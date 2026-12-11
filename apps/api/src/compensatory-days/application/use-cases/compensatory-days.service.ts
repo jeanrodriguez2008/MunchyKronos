@@ -182,7 +182,7 @@ export class CompensatoryDaysService {
     return this.repo.listWorkRecords(filter);
   }
 
-  async getDepartmentSummary(actor: AuthenticatedUser) {
+  async getDepartmentSummary(actor: AuthenticatedUser, locationId?: string) {
     if (actor.role === 'EMPLOYEE') {
       throw new ForbiddenDomainError('No tiene acceso al resumen del área.');
     }
@@ -199,7 +199,7 @@ export class CompensatoryDaysService {
     }
 
     const departmentIds = actor.role === 'ADMIN' ? [] : actor.managedDepartmentIds;
-    return this.repo.getDepartmentCompensatorySummary(departmentIds);
+    return this.repo.getDepartmentCompensatorySummary(departmentIds, locationId);
   }
 
   listPolicies() {

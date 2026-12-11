@@ -21,6 +21,7 @@ export class DashboardKpisService {
       from?: Date;
       to?: Date;
       departmentId?: string;
+      locationId?: string;
       classification?: KpiFilter['classification'];
     },
   ) {
@@ -34,11 +35,12 @@ export class DashboardKpisService {
       from?: Date;
       to?: Date;
       departmentId?: string;
+      locationId?: string;
       format: 'csv' | 'xlsx';
     },
   ): Promise<{ filename: string; contentType: string; buffer: Buffer }> {
     const filter = this.buildScopedFilter(actor, input);
-    const rows = await this.kpiQuery.getPayrollExportRows(filter);
+    const rows = sortPayrollRows(await this.kpiQuery.getPayrollExportRows(filter));
     const dateTag = `${filter.from.toISOString().slice(0, 10)}_${filter.to.toISOString().slice(0, 10)}`;
 
     if (input.format === 'csv') {
@@ -64,6 +66,7 @@ export class DashboardKpisService {
       from?: Date;
       to?: Date;
       departmentId?: string;
+      locationId?: string;
       classification?: KpiFilter['classification'];
     },
   ): KpiFilter {
@@ -88,6 +91,7 @@ export class DashboardKpisService {
         departmentIds: input.departmentId
           ? [input.departmentId]
           : actor.managedDepartmentIds,
+        locationId: input.locationId,
         classification: input.classification,
       };
     }
@@ -96,6 +100,7 @@ export class DashboardKpisService {
       from,
       to,
       departmentId: input.departmentId,
+      locationId: input.locationId,
       classification: input.classification,
     };
   }
@@ -105,8 +110,12 @@ export class DashboardKpisService {
       'Ficha',
       'Cedula',
       'Trabajador',
+      'Sede',
       'Departamento',
       'Cargo',
+      'Sexo',
+      'Tipo de Nomina',
+      'Antiguedad (anios)',
       'Saldo Compensatorio Disponible',
       'Compensatorios Generados (Periodo)',
       'Compensatorio Disfrutado (Dias)',
@@ -129,8 +138,12 @@ export class DashboardKpisService {
           r.employeeCode,
           r.nationalId,
           r.fullName,
+          r.locationName,
           r.departmentName,
           r.positionName,
+          genderLabel(r.gender),
+          payrollLabel(r.payrollType),
+          r.yearsOfService,
           r.compensatoryAvailableBalance.toFixed(2),
           r.compensatoryEarnedInPeriod.toFixed(2),
           r.compensatoryEnjoyedDays.toFixed(2),
@@ -160,8 +173,12 @@ export class DashboardKpisService {
       'Ficha',
       'Cédula',
       'Trabajador',
+      'Sede',
       'Departamento',
       'Cargo',
+      'Sexo',
+      'Tipo de Nómina',
+      'Antigüedad (años)',
       'Saldo Comp. Disponible',
       'Comp. Generados',
       'Comp. Disfrutados',
@@ -180,8 +197,12 @@ export class DashboardKpisService {
           <Cell><Data ss:Type="String">${escXml(r.employeeCode)}</Data></Cell>
           <Cell><Data ss:Type="String">${escXml(r.nationalId)}</Data></Cell>
           <Cell><Data ss:Type="String">${escXml(r.fullName)}</Data></Cell>
+          <Cell><Data ss:Type="String">${escXml(r.locationName)}</Data></Cell>
           <Cell><Data ss:Type="String">${escXml(r.departmentName)}</Data></Cell>
           <Cell><Data ss:Type="String">${escXml(r.positionName)}</Data></Cell>
+          <Cell><Data ss:Type="String">${escXml(genderLabel(r.gender))}</Data></Cell>
+          <Cell><Data ss:Type="String">${escXml(payrollLabel(r.payrollType))}</Data></Cell>
+          <Cell><Data ss:Type="Number">${r.yearsOfService}</Data></Cell>
           <Cell><Data ss:Type="Number">${r.compensatoryAvailableBalance.toFixed(2)}</Data></Cell>
           <Cell><Data ss:Type="Number">${r.compensatoryEarnedInPeriod.toFixed(2)}</Data></Cell>
           <Cell><Data ss:Type="Number">${r.compensatoryEnjoyedDays.toFixed(2)}</Data></Cell>
@@ -212,4 +233,31 @@ export class DashboardKpisService {
 
 function toUtcDate(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+}
+
+const PAYROLL_SORT_ORDER: Record<string, number> = {
+  CONFIDENCIAL: 0,
+  MENSUAL: 1,
+  SEMANAL: 2,
+};
+
+function sortPayrollRows(rows: PayrollExportRow[]): PayrollExportRow[] {
+  return [...rows].sort(
+    (a, b) =>
+      (PAYROLL_SORT_ORDER[a.payrollType ?? ''] ?? 3) -
+        (PAYROLL_SORT_ORDER[b.payrollType ?? ''] ?? 3) ||
+      a.departmentName.localeCompare(b.departmentName) ||
+      a.fullName.localeCompare(b.fullName),
+  );
+}
+
+function payrollLabel(value: string | null): string {
+  if (!value) return '';
+  return value.charAt(0) + value.slice(1).toLowerCase();
+}
+
+function genderLabel(value: string | null): string {
+  if (value === 'M') return 'Masculino';
+  if (value === 'F') return 'Femenino';
+  return value ?? '';
 }

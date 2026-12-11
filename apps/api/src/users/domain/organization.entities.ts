@@ -55,6 +55,8 @@ export interface EmployeeEntity {
   employmentType: EmploymentType;
   gender: Gender | null;
   payrollType: PayrollType | null;
+  yearsOfService: number;
+  monthsOfService: number;
   availableCompensatoryBalance: number;
   isActive: boolean;
   createdAt: Date;

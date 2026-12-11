@@ -18,6 +18,7 @@ export interface LeaveFilter {
   departmentIds?: string[];
   departmentId?: string;
   employeeId?: string;
+  locationId?: string;
   status?: LeaveStatus;
   classification?: LeaveClassification;
   from?: Date;

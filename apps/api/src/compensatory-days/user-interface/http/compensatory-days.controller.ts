@@ -48,8 +48,11 @@ export class CompensatoryDaysController {
 
   @Get('department-summary')
   @Roles('ADMIN', 'AREA_MANAGER')
-  getDepartmentSummary(@CurrentUser() user: AuthenticatedUser) {
-    return this.service.getDepartmentSummary(user);
+  getDepartmentSummary(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('locationId') locationId?: string,
+  ) {
+    return this.service.getDepartmentSummary(user, locationId);
   }
 
   @Get('records')

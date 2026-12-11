@@ -16,6 +16,7 @@ export interface RecordFilters {
   status?: 'CERTIFIED' | 'VOIDED';
   from?: string;
   to?: string;
+  locationId?: string;
 }
 
 export async function listWorkRecords(filters: RecordFilters = {}): Promise<WorkRecord[]> {
@@ -24,6 +25,7 @@ export async function listWorkRecords(filters: RecordFilters = {}): Promise<Work
   if (filters.status) qs.set('status', filters.status);
   if (filters.from) qs.set('from', filters.from);
   if (filters.to) qs.set('to', filters.to);
+  if (filters.locationId) qs.set('locationId', filters.locationId);
   const suffix = qs.toString() ? `?${qs.toString()}` : '';
   const data = await apiFetch<unknown>(`/api/v1/compensatory-days/records${suffix}`);
   return z.array(workRecordSchema).parse(data);
@@ -40,7 +42,10 @@ export async function listEmployees(): Promise<Employee[]> {
   return z.array(employeeSchema).parse(data);
 }
 
-export async function getDepartmentSummary(): Promise<DepartmentSummary> {
-  const data = await apiFetch<unknown>('/api/v1/compensatory-days/department-summary');
+export async function getDepartmentSummary(locationId?: string): Promise<DepartmentSummary> {
+  const qs = locationId ? `?locationId=${locationId}` : '';
+  const data = await apiFetch<unknown>(
+    `/api/v1/compensatory-days/department-summary${qs}`,
+  );
   return departmentSummarySchema.parse(data);
 }

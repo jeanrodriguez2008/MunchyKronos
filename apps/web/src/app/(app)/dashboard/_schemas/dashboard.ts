@@ -82,6 +82,22 @@ export const ruleViolationDeptSchema = z.object({
   total: z.number(),
 });
 
+export const genderDemographicsSchema = z.object({
+  male: z.number(),
+  female: z.number(),
+  total: z.number(),
+  femalePct: z.number(),
+});
+
+export const anniversarySchema = z.object({
+  employeeId: z.string(),
+  employeeCode: z.string(),
+  fullName: z.string(),
+  departmentName: z.string(),
+  locationName: z.string().nullable(),
+  years: z.number(),
+});
+
 export const dashboardSummarySchema = z.object({
   range: z.object({ from: z.string(), to: z.string() }),
   absenteeism: z.object({
@@ -115,6 +131,8 @@ export const dashboardSummarySchema = z.object({
     byDepartment: z.array(ruleViolationDeptSchema),
     top5: z.array(ruleViolationDeptSchema),
   }),
+  demographics: genderDemographicsSchema,
+  anniversaries: z.array(anniversarySchema),
 });
 
 export type DashboardSummary = z.infer<typeof dashboardSummarySchema>;

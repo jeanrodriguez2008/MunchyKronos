@@ -55,6 +55,7 @@ export type VoidLeaveDto = z.infer<typeof voidLeaveSchema>;
 export const listLeavesQuerySchema = z.object({
   departmentId: z.string().optional(),
   employeeId: z.string().optional(),
+  locationId: z.string().optional(),
   status: z.enum(LEAVE_STATUSES).optional(),
   classification: z.enum(LEAVE_CLASSIFICATIONS).optional(),
   from: z.coerce.date().optional(),

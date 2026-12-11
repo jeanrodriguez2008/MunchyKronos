@@ -7,6 +7,7 @@ export interface KpiFilter {
   to: Date;
   departmentIds?: string[];
   departmentId?: string;
+  locationId?: string;
   classification?: LeaveClassification;
 }
 
@@ -111,6 +112,8 @@ export interface DashboardKpiSummary {
     byDepartment: RuleViolationDeptItem[];
     top5: RuleViolationDeptItem[];
   };
+  demographics: GenderDemographics;
+  anniversaries: AnniversaryItem[];
 }
 
 export interface RuleViolationDeptItem {
@@ -121,12 +124,32 @@ export interface RuleViolationDeptItem {
   total: number;
 }
 
+export interface AnniversaryItem {
+  employeeId: string;
+  employeeCode: string;
+  fullName: string;
+  departmentName: string;
+  locationName: string | null;
+  years: number;
+}
+
+export interface GenderDemographics {
+  male: number;
+  female: number;
+  total: number;
+  femalePct: number;
+}
+
 export interface PayrollExportRow {
   employeeCode: string;
   nationalId: string;
   fullName: string;
+  locationName: string;
   departmentName: string;
   positionName: string;
+  gender: string | null;
+  payrollType: string | null;
+  yearsOfService: number;
   compensatoryAvailableBalance: number;
   compensatoryEarnedInPeriod: number;
   compensatoryEnjoyedDays: number;

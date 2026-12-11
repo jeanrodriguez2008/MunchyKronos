@@ -446,6 +446,7 @@ export function EmployeesManagement({
               <TableHead>Tipo</TableHead>
               <TableHead>Nómina</TableHead>
               <TableHead>Sexo</TableHead>
+              <TableHead>Antigüedad</TableHead>
               <TableHead className="text-right">Saldo comp.</TableHead>
               <TableHead>Estado</TableHead>
               <TableHead className="text-right">Acciones</TableHead>
@@ -455,7 +456,7 @@ export function EmployeesManagement({
             {employees.map((e) => (
               <TableRow key={e.id} className={editingId === e.id ? 'align-top' : ''}>
                 {editingId === e.id ? (
-                  <TableCell colSpan={12}>
+                  <TableCell colSpan={13}>
                     <EmployeeForm
                       mode="edit"
                       employee={e}
@@ -484,6 +485,9 @@ export function EmployeesManagement({
                       {e.payrollType ? (PAYROLL_LABELS[e.payrollType] ?? e.payrollType) : '—'}
                     </TableCell>
                     <TableCell>{e.gender ? (GENDER_LABELS[e.gender] ?? e.gender) : '—'}</TableCell>
+                    <TableCell>
+                      {e.yearsOfService}a {e.monthsOfService}m
+                    </TableCell>
                     <TableCell className="text-right">
                       {e.availableCompensatoryBalance.toLocaleString('es-VE', {
                         maximumFractionDigits: 2,

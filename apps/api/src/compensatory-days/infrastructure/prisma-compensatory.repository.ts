@@ -209,12 +209,27 @@ export class PrismaCompensatoryRepository implements CompensatoryRepositoryPort 
 
   async listWorkRecords(filter: WorkRecordFilter): Promise<CompensatoryWorkRecordEntity[]> {
     const where: Prisma.CompensatoryWorkRecordWhereInput = {};
-    if (filter.employeeId) where.employeeId = filter.employeeId;
     if (filter.departmentIds) {
       where.departmentId = { in: filter.departmentIds };
     } else if (filter.departmentId) {
       where.departmentId = filter.departmentId;
     }
+
+    if (filter.locationId) {
+      const ids = (
+        await this.prisma.employee.findMany({
+          where: { locationId: filter.locationId },
+          select: { id: true },
+        })
+      ).map((e) => e.id);
+      const effective = filter.employeeId
+        ? [filter.employeeId].filter((id) => ids.includes(id))
+        : ids;
+      where.employeeId = { in: effective };
+    } else if (filter.employeeId) {
+      where.employeeId = filter.employeeId;
+    }
+
     if (filter.status) where.status = filter.status as CompensatoryRecordStatus;
     if (filter.from || filter.to) {
       where.workDate = {
@@ -329,12 +344,17 @@ export class PrismaCompensatoryRepository implements CompensatoryRepositoryPort 
 
   async getDepartmentCompensatorySummary(
     departmentIds: string[],
+    locationId?: string,
   ): Promise<DepartmentCompensatorySummary> {
     const deptFilter =
       departmentIds.length > 0 ? { departmentId: { in: departmentIds } } : {};
 
     const employees = await this.prisma.employee.findMany({
-      where: { ...deptFilter, isActive: true },
+      where: {
+        ...deptFilter,
+        isActive: true,
+        ...(locationId ? { locationId } : {}),
+      },
       include: { compensatoryBalance: true },
       orderBy: { lastName: 'asc' },
     });
@@ -356,6 +376,9 @@ export class PrismaCompensatoryRepository implements CompensatoryRepositoryPort 
         status: CompensatoryRecordStatus.CERTIFIED,
         daysRemaining: { gt: 0 },
         workDate: { lt: overdueSince },
+        ...(employees.length > 0 && locationId
+          ? { employeeId: { in: employees.map((e) => e.id) } }
+          : {}),
       },
       select: { employeeId: true },
       distinct: ['employeeId'],

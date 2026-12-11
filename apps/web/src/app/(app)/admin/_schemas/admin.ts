@@ -54,6 +54,8 @@ export const adminEmployeeSchema = z.object({
   employmentType: z.enum(['FIJO', 'CONTRATADO']),
   gender: z.enum(['M', 'F']).nullable(),
   payrollType: z.enum(['CONFIDENCIAL', 'MENSUAL', 'SEMANAL']).nullable(),
+  yearsOfService: z.number(),
+  monthsOfService: z.number(),
   availableCompensatoryBalance: z.number(),
   isActive: z.boolean(),
 });

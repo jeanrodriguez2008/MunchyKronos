@@ -547,6 +547,8 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
       employmentType: r.employmentType as EmploymentType,
       gender: r.gender as Gender | null,
       payrollType: r.payrollType as PayrollType | null,
+      yearsOfService: serviceYearsMonths(r.hireDate).years,
+      monthsOfService: serviceYearsMonths(r.hireDate).months,
       availableCompensatoryBalance: Number(r.compensatoryBalance?.availableBalance ?? 0),
       isActive: r.isActive,
       createdAt: r.createdAt,
@@ -615,4 +617,19 @@ function uniqueCode(base: string, usedCodes: Set<string>): string {
   let i = 2;
   while (usedCodes.has(`${base}-${i}`)) i++;
   return `${base}-${i}`;
+}
+
+function serviceYearsMonths(hire: Date): { years: number; months: number } {
+  const now = new Date();
+  let years = now.getUTCFullYear() - hire.getUTCFullYear();
+  let months = now.getUTCMonth() - hire.getUTCMonth();
+  if (months < 0 || (months === 0 && now.getUTCDate() < hire.getUTCDate())) {
+    years -= 1;
+    months += 12;
+  }
+  if (years < 0) {
+    years = 0;
+    months = 0;
+  }
+  return { years, months };
 }

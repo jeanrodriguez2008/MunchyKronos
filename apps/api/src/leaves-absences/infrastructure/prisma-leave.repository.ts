@@ -152,12 +152,27 @@ export class PrismaLeaveRepository implements LeaveRepositoryPort {
 
   async list(filter: LeaveFilter): Promise<LeaveAbsenceRequestEntity[]> {
     const where: Prisma.LeaveAbsenceRequestWhereInput = {};
-    if (filter.employeeId) where.employeeId = filter.employeeId;
     if (filter.departmentIds) {
       where.departmentId = { in: filter.departmentIds };
     } else if (filter.departmentId) {
       where.departmentId = filter.departmentId;
     }
+
+    if (filter.locationId) {
+      const ids = (
+        await this.prisma.employee.findMany({
+          where: { locationId: filter.locationId },
+          select: { id: true },
+        })
+      ).map((e) => e.id);
+      const effective = filter.employeeId
+        ? [filter.employeeId].filter((id) => ids.includes(id))
+        : ids;
+      where.employeeId = { in: effective };
+    } else if (filter.employeeId) {
+      where.employeeId = filter.employeeId;
+    }
+
     if (filter.status) where.status = filter.status as LeaveStatus;
     if (filter.classification) {
       where.classification = filter.classification as LeaveClassification;
