@@ -3,7 +3,6 @@
 import { revalidatePath } from 'next/cache';
 import { apiFetch, getApiErrorMessage } from '@/lib/api';
 import {
-  bulkEmployeeSchema,
   departmentFormSchema,
   employeeFormSchema,
   type BulkEmployee,
@@ -188,5 +187,3 @@ export async function bulkCreateEmployeesAction(employees: BulkEmployee[]) {
     return { error: getApiErrorMessage(e) };
   }
 }
-
-export { bulkEmployeeSchema };

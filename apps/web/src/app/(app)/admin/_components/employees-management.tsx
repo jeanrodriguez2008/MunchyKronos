@@ -24,16 +24,16 @@ import {
 } from '@/components/ui/table';
 import { downloadCsv } from '@/lib/csv';
 import { parseSpreadsheet } from '@/lib/spreadsheet';
-import type {
-  AdminEmployeeRow,
-  BulkEmployee,
-  DepartmentRow,
-  LocationRow,
-  PositionRow,
+import {
+  bulkEmployeeSchema,
+  type AdminEmployeeRow,
+  type BulkEmployee,
+  type DepartmentRow,
+  type LocationRow,
+  type PositionRow,
 } from '../_schemas/admin';
 import {
   bulkCreateEmployeesAction,
-  bulkEmployeeSchema,
   createEmployeeAction,
   deleteEmployeeAction,
   updateEmployeeAction,
