@@ -112,42 +112,45 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
       }),
     ]);
 
-    // Registros vencidos (>5 días hábiles sin disfrutar) — estado actual.
+    // Registros vencidos (>5 días hábiles sin disfrutar) — estado actual, y
+    // registros fuera de 48h (registeredLate) — acumulado histórico.
+    // Se ejecutan en paralelo para no sumar latencias.
     const overdueSince = subtractBusinessDays(new Date(), 5);
-    const overdueRecords = await this.prisma.compensatoryWorkRecord.findMany({
-      where: {
-        status: CompensatoryRecordStatus.CERTIFIED,
-        daysRemaining: { gt: 0 },
-        workDate: { lt: overdueSince },
-        ...(filter.departmentIds
-          ? { departmentId: { in: filter.departmentIds } }
-          : filter.departmentId
-            ? { departmentId: filter.departmentId }
-            : {}),
-        ...(locationEmployeeIds ? { employeeId: { in: locationEmployeeIds } } : {}),
-      },
-      select: { employeeId: true, departmentId: true },
-    });
-
-    // Registros fuera de 48h (registeredLate) — acumulado histórico.
-    const lateRecords = await this.prisma.compensatoryWorkRecord.findMany({
-      where: {
-        status: CompensatoryRecordStatus.CERTIFIED,
-        registeredLate: true,
-        ...(filter.departmentIds
-          ? { departmentId: { in: filter.departmentIds } }
-          : filter.departmentId
-            ? { departmentId: filter.departmentId }
-            : {}),
-        ...(locationEmployeeIds ? { employeeId: { in: locationEmployeeIds } } : {}),
-      },
-      select: { departmentId: true },
-    });
+    const [overdueRecords, lateRecords] = await Promise.all([
+      this.prisma.compensatoryWorkRecord.groupBy({
+        by: ['departmentId', 'employeeId'],
+        where: {
+          status: CompensatoryRecordStatus.CERTIFIED,
+          daysRemaining: { gt: 0 },
+          workDate: { lt: overdueSince },
+          ...(filter.departmentIds
+            ? { departmentId: { in: filter.departmentIds } }
+            : filter.departmentId
+              ? { departmentId: filter.departmentId }
+              : {}),
+          ...(locationEmployeeIds ? { employeeId: { in: locationEmployeeIds } } : {}),
+        },
+      }),
+      this.prisma.compensatoryWorkRecord.groupBy({
+        by: ['departmentId'],
+        where: {
+          status: CompensatoryRecordStatus.CERTIFIED,
+          registeredLate: true,
+          ...(filter.departmentIds
+            ? { departmentId: { in: filter.departmentIds } }
+            : filter.departmentId
+              ? { departmentId: filter.departmentId }
+              : {}),
+          ...(locationEmployeeIds ? { employeeId: { in: locationEmployeeIds } } : {}),
+        },
+        _count: { _all: true },
+      }),
+    ]);
 
     // Incumplimientos: registros fuera de 48h (registeredLate) y vencidos >5 días.
     const lateByDept = new Map<string, number>();
     for (const r of lateRecords) {
-      lateByDept.set(r.departmentId, (lateByDept.get(r.departmentId) ?? 0) + 1);
+      lateByDept.set(r.departmentId, r._count._all);
     }
     const overdueByDept = new Map<string, Set<string>>();
     for (const r of overdueRecords) {
@@ -184,6 +187,27 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
 
     const approvedLeaves = leaves.filter((l) => l.status === LeaveStatus.APPROVED);
 
+    // Índices por departamento/trabajador: evita recorrer los arreglos
+    // completos dentro de cada iteración (O(n·m) → O(n)).
+    const leavesByDept = new Map<string, typeof leaves>();
+    const approvedByEmployee = new Map<string, typeof approvedLeaves>();
+    for (const l of leaves) {
+      const list = leavesByDept.get(l.departmentId) ?? [];
+      list.push(l);
+      leavesByDept.set(l.departmentId, list);
+      if (l.status === LeaveStatus.APPROVED) {
+        const empList = approvedByEmployee.get(l.employeeId) ?? [];
+        empList.push(l);
+        approvedByEmployee.set(l.employeeId, empList);
+      }
+    }
+    const compRecordsByDept = new Map<string, typeof compRecords>();
+    for (const c of compRecords) {
+      const list = compRecordsByDept.get(c.departmentId) ?? [];
+      list.push(c);
+      compRecordsByDept.set(c.departmentId, list);
+    }
+
     // 1. Ausentismo por departamento
     const deptAbsenteeism: DepartmentAbsenteeismKpi[] = departments.map((dept) => {
       const deptEmployees = employeesByDept.get(dept.id) ?? [];
@@ -200,7 +224,9 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
         ),
       );
 
-      const deptApproved = approvedLeaves.filter((l) => l.departmentId === dept.id);
+      const deptApproved = (leavesByDept.get(dept.id) ?? []).filter(
+        (l) => l.status === LeaveStatus.APPROVED,
+      );
       let personalLeaveDays = 0;
       let otherAbsenceDays = 0;
       let compensatoryEnjoyedDays = 0;
@@ -267,15 +293,16 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
       const deptEmployees = employeesByDept.get(dept.id) ?? [];
       const threshold = Number(dept.highBalanceAlertThreshold);
       const generatedDays = roundTwo(
-        compRecords
-          .filter((c) => c.departmentId === dept.id)
-          .reduce((s, c) => s + Number(c.daysGenerated), 0),
+        (compRecordsByDept.get(dept.id) ?? []).reduce(
+          (s, c) => s + Number(c.daysGenerated),
+          0,
+        ),
       );
       const enjoyedDays = roundTwo(
-        approvedLeaves
+        (leavesByDept.get(dept.id) ?? [])
           .filter(
             (l) =>
-              l.departmentId === dept.id &&
+              l.status === LeaveStatus.APPROVED &&
               l.classification === LeaveClassification.COMPENSATORIO_DISFRUTADO,
           )
           .reduce((s, l) => s + Number(l.daysRequested), 0),
@@ -366,7 +393,7 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
 
     // 4. SLA de aprobación
     const slaByDept: DepartmentSlaItem[] = departments.map((dept) => {
-      const deptLeaves = leaves.filter((l) => l.departmentId === dept.id);
+      const deptLeaves = leavesByDept.get(dept.id) ?? [];
       const reviewed = deptLeaves.filter(
         (l) =>
           (l.status === LeaveStatus.APPROVED || l.status === LeaveStatus.REJECTED) &&
@@ -411,7 +438,7 @@ export class PrismaKpiQueryAdapter implements KpiQueryPort {
       const dept = deptNameMap.get(emp.departmentId);
       const threshold = Number(dept?.highBalanceAlertThreshold ?? 5);
       const balance = Number(emp.compensatoryBalance?.availableBalance ?? 0);
-      const empApproved = approvedLeaves.filter((l) => l.employeeId === emp.id);
+      const empApproved = approvedByEmployee.get(emp.id) ?? [];
       const personalCount = empApproved.filter(
         (l) =>
           l.classification === LeaveClassification.PERMISO_PERSONAL_REMUNERADO ||

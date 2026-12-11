@@ -181,6 +181,21 @@ export class EmployeesController {
     });
   }
 
+  @Get('paged')
+  @Roles('ADMIN')
+  listPaged(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+    @Query('onlyActive') onlyActive?: string,
+  ) {
+    return this.usersService.listEmployeesPage(user, {
+      page: page ? Number(page) : undefined,
+      pageSize: pageSize ? Number(pageSize) : undefined,
+      onlyActive: onlyActive === undefined ? undefined : onlyActive === 'true',
+    });
+  }
+
   @Get(':id')
   getById(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.usersService.getEmployeeById(user, id);

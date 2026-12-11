@@ -49,6 +49,7 @@ export interface CompensatoryRepositoryPort {
   getDepartmentCompensatorySummary(
     departmentIds: string[],
     locationId?: string,
+    workersLimit?: number,
   ): Promise<DepartmentCompensatorySummary>;
 
   getDepartmentCompensatoryCounts(

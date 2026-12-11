@@ -345,6 +345,7 @@ export class PrismaCompensatoryRepository implements CompensatoryRepositoryPort 
   async getDepartmentCompensatorySummary(
     departmentIds: string[],
     locationId?: string,
+    workersLimit?: number,
   ): Promise<DepartmentCompensatorySummary> {
     const deptFilter =
       departmentIds.length > 0 ? { departmentId: { in: departmentIds } } : {};
@@ -392,13 +393,15 @@ export class PrismaCompensatoryRepository implements CompensatoryRepositoryPort 
     workers.sort((a, b) => b.availableBalance - a.availableBalance);
 
     const round = (n: number) => Math.round(n * 100) / 100;
+    const limit =
+      workersLimit && workersLimit > 0 ? Math.min(workersLimit, workers.length) : workers.length;
     return {
       totalGenerated: round(workers.reduce((s, w) => s + w.totalEarned, 0)),
       totalUsed: round(workers.reduce((s, w) => s + w.totalUsed, 0)),
       totalAvailable: round(workers.reduce((s, w) => s + w.availableBalance, 0)),
       pendingEnjoymentCount: workers.filter((w) => w.availableBalance > 0).length,
       overdueCount: overdueEmployeeIds.size,
-      workers,
+      workers: workers.slice(0, limit),
     };
   }
 

@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useRef, useState } from 'react';
+import { useActionState, useRef, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { Download, Upload } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -261,8 +262,6 @@ function EmployeeForm({
   );
 }
 
-const PAGE_SIZE = 20;
-
 const TEMPLATE_HEADERS = [
   'ubicacion',
   'codigo',
@@ -279,29 +278,41 @@ const TEMPLATE_HEADERS = [
 
 export function EmployeesManagement({
   employees,
+  total,
+  page,
+  pageSize,
   departments,
   positions,
   locations,
 }: {
   employees: AdminEmployeeRow[];
+  total: number;
+  page: number;
+  pageSize: number;
   departments: DepartmentRow[];
   positions: PositionRow[];
   locations: LocationRow[];
 }) {
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [bulkResult, setBulkResult] = useState<{ success?: string; errors?: string[]; error?: string } | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [, deleteAction, deletePending] = useActionState(deleteEmployeeAction, {} as ManageState);
+  const router = useRouter();
+  const [navigating, startNavigation] = useTransition();
 
-  const totalPages = Math.max(1, Math.ceil(employees.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const currentPage = Math.min(page, totalPages);
-  const pageStart = (currentPage - 1) * PAGE_SIZE;
-  const pageEnd = Math.min(pageStart + PAGE_SIZE, employees.length);
-  const pageEmployees = employees.slice(pageStart, pageEnd);
+  const pageStart = (currentPage - 1) * pageSize;
+  const pageEnd = Math.min(pageStart + pageSize, total);
+
+  function goToPage(target: number) {
+    startNavigation(() => {
+      router.push(target <= 1 ? '/admin' : `/admin?page=${target}`);
+    });
+  }
 
   function downloadTemplate() {
     downloadCsv('plantilla_trabajadores.csv', [
@@ -462,14 +473,14 @@ export function EmployeesManagement({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {pageEmployees.length === 0 ? (
+            {employees.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={13} className="py-6 text-center text-muted-foreground">
                   No hay trabajadores registrados.
                 </TableCell>
               </TableRow>
             ) : null}
-            {pageEmployees.map((e) => (
+            {employees.map((e) => (
               <TableRow key={e.id} className={editingId === e.id ? 'align-top' : ''}>
                 {editingId === e.id ? (
                   <TableCell colSpan={13}>
@@ -557,15 +568,15 @@ export function EmployeesManagement({
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">
-            Mostrando {employees.length === 0 ? 0 : pageStart + 1}–{pageEnd} de {employees.length}{' '}
+            Mostrando {total === 0 ? 0 : pageStart + 1}–{pageEnd} de {total}{' '}
             trabajadores
           </p>
           <div className="flex items-center gap-2">
             <Button
               size="sm"
               variant="outline"
-              disabled={currentPage <= 1}
-              onClick={() => setPage(currentPage - 1)}
+              disabled={currentPage <= 1 || navigating}
+              onClick={() => goToPage(currentPage - 1)}
             >
               Anterior
             </Button>
@@ -575,8 +586,8 @@ export function EmployeesManagement({
             <Button
               size="sm"
               variant="outline"
-              disabled={currentPage >= totalPages}
-              onClick={() => setPage(currentPage + 1)}
+              disabled={currentPage >= totalPages || navigating}
+              onClick={() => goToPage(currentPage + 1)}
             >
               Siguiente
             </Button>

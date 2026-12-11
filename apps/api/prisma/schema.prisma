@@ -227,6 +227,7 @@ model Employee {
 
   @@index([departmentId, isActive])
   @@index([lastName, firstName])
+  @@index([locationId, isActive])
 }
 
 model DepartmentManager {
@@ -315,6 +316,7 @@ model CompensatoryWorkRecord {
   @@index([employeeId, workDate])
   @@index([departmentId, workDate, status])
   @@index([employeeId, status, expiresAt])
+  @@index([status, registeredLate])
 }
 
 model CompensatoryBalance {

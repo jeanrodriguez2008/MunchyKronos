@@ -160,6 +160,35 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
     return records.map((r) => this.mapEmployee(r));
   }
 
+  async listEmployeesPage(filter: {
+    departmentId?: string;
+    onlyActive?: boolean;
+    page: number;
+    pageSize: number;
+  }): Promise<{ items: EmployeeEntity[]; total: number }> {
+    const where: Prisma.EmployeeWhereInput = {};
+    if (filter.departmentId) where.departmentId = filter.departmentId;
+    if (filter.onlyActive !== undefined) where.isActive = filter.onlyActive;
+
+    const [records, total] = await Promise.all([
+      this.prisma.employee.findMany({
+        where,
+        include: {
+          department: { select: { name: true } },
+          position: { select: { name: true } },
+          location: { select: { name: true } },
+          compensatoryBalance: { select: { availableBalance: true } },
+        },
+        orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+        skip: (filter.page - 1) * filter.pageSize,
+        take: filter.pageSize,
+      }),
+      this.prisma.employee.count({ where }),
+    ]);
+
+    return { items: records.map((r) => this.mapEmployee(r)), total };
+  }
+
   async findEmployeeById(id: string): Promise<EmployeeEntity | null> {
     const record = await this.prisma.employee.findUnique({
       where: { id },

@@ -52,8 +52,15 @@ export class CompensatoryDaysController {
     @CurrentUser() user: AuthenticatedUser,
     @Query('locationId') locationId?: string,
     @Query('countsOnly') countsOnly?: string,
+    @Query('workersLimit') workersLimit?: string,
   ) {
-    return this.service.getDepartmentSummary(user, locationId, countsOnly === 'true');
+    const limit = workersLimit ? Number(workersLimit) : undefined;
+    return this.service.getDepartmentSummary(
+      user,
+      locationId,
+      countsOnly === 'true',
+      Number.isFinite(limit) && (limit as number) > 0 ? limit : undefined,
+    );
   }
 
   @Get('records')

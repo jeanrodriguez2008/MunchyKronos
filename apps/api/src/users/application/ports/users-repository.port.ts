@@ -129,6 +129,12 @@ export interface UsersRepositoryPort {
     departmentId?: string;
     onlyActive?: boolean;
   }): Promise<EmployeeEntity[]>;
+  listEmployeesPage(filter: {
+    departmentId?: string;
+    onlyActive?: boolean;
+    page: number;
+    pageSize: number;
+  }): Promise<{ items: EmployeeEntity[]; total: number }>;
   findEmployeeById(id: string): Promise<EmployeeEntity | null>;
   createEmployee(input: CreateEmployeeInput): Promise<EmployeeEntity>;
   updateEmployee(id: string, input: UpdateEmployeeInput): Promise<EmployeeEntity>;

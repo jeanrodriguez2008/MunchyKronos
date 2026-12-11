@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth';
 import {
-  listAdminEmployees,
+  listAdminEmployeesPage,
   listDepartments,
   listLocations,
   listPositions,
@@ -12,18 +12,39 @@ import { DepartmentsManagement } from './_components/departments-management';
 import { EmployeesManagement } from './_components/employees-management';
 import { UsersTable } from './_components/users-table';
 
-export default async function AdminPage() {
+const EMPLOYEES_PAGE_SIZE = 20;
+
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   const session = await getSession();
   if (!session) return null;
   if (session.role !== 'ADMIN') redirect('/dashboard');
 
-  const [users, departments, employees, positions, locations] = await Promise.all([
+  const { page: pageParam } = await searchParams;
+  const requestedPage = Number.parseInt(pageParam ?? '1', 10);
+  const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+
+  const [users, departments, positions, locations, employeesPage] = await Promise.all([
     listUsers().catch(() => []),
     listDepartments().catch(() => []),
-    listAdminEmployees().catch(() => []),
     listPositions().catch(() => []),
     listLocations().catch(() => []),
+    listAdminEmployeesPage(page, EMPLOYEES_PAGE_SIZE).catch(() => ({
+      items: [],
+      total: 0,
+    })),
   ]);
+
+  const totalPages = Math.max(1, Math.ceil(employeesPage.total / EMPLOYEES_PAGE_SIZE));
+  if (employeesPage.total > 0 && page > totalPages) {
+    redirect(`/admin?page=${totalPages}`);
+  }
+  if (employeesPage.total > 0 && employeesPage.items.length === 0 && page > 1) {
+    redirect(`/admin?page=${Math.max(1, page - 1)}`);
+  }
 
   return (
     <div className="space-y-6">
@@ -41,7 +62,10 @@ export default async function AdminPage() {
 
       <DepartmentsManagement departments={departments} />
       <EmployeesManagement
-        employees={employees}
+        employees={employeesPage.items}
+        total={employeesPage.total}
+        page={page}
+        pageSize={EMPLOYEES_PAGE_SIZE}
         departments={departments}
         positions={positions}
         locations={locations}

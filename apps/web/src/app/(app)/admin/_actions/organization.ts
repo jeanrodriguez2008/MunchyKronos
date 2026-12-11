@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { apiFetch, getApiErrorMessage } from '@/lib/api';
+import { invalidateCatalogCache } from '@/lib/catalog-cache';
 import {
   departmentFormSchema,
   employeeFormSchema,
@@ -41,6 +42,7 @@ export async function createDepartmentAction(
   }
 
   revalidatePath('/admin');
+  invalidateCatalogCache();
   return { success: 'Departamento creado.' };
 }
 
@@ -72,6 +74,7 @@ export async function updateDepartmentAction(
   }
 
   revalidatePath('/admin');
+  invalidateCatalogCache();
   return { success: 'Departamento actualizado.' };
 }
 
@@ -89,6 +92,7 @@ export async function deleteDepartmentAction(
   }
 
   revalidatePath('/admin');
+  invalidateCatalogCache();
   return { success: 'Departamento eliminado.' };
 }
 
@@ -182,6 +186,7 @@ export async function bulkCreateEmployeesAction(employees: BulkEmployee[]) {
       },
     );
     revalidatePath('/admin');
+    invalidateCatalogCache();
     return { success: result.message, errors: result.errors };
   } catch (e) {
     return { error: getApiErrorMessage(e) };

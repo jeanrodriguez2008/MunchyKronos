@@ -43,9 +43,10 @@ export async function listEmployees(): Promise<Employee[]> {
 }
 
 export async function getDepartmentSummary(locationId?: string): Promise<DepartmentSummary> {
-  const qs = locationId ? `?locationId=${locationId}` : '';
+  const params = new URLSearchParams({ workersLimit: '12' });
+  if (locationId) params.set('locationId', locationId);
   const data = await apiFetch<unknown>(
-    `/api/v1/compensatory-days/department-summary${qs}`,
+    `/api/v1/compensatory-days/department-summary?${params.toString()}`,
   );
   return departmentSummarySchema.parse(data);
 }

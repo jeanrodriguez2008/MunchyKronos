@@ -177,6 +177,24 @@ export class UsersService {
     }));
   }
 
+  async listEmployeesPage(
+    actor: AuthenticatedUser,
+    query: { page?: number; pageSize?: number; onlyActive?: boolean },
+  ) {
+    if (actor.role !== 'ADMIN') {
+      throw new ForbiddenDomainError('Solo administradores pueden paginar trabajadores.');
+    }
+    const requestedPage = Number.isFinite(query.page) ? (query.page as number) : 1;
+    const requestedSize = Number.isFinite(query.pageSize) ? (query.pageSize as number) : 20;
+    const page = Math.max(1, Math.trunc(requestedPage));
+    const pageSize = Math.min(100, Math.max(1, Math.trunc(requestedSize)));
+    return this.usersRepo.listEmployeesPage({
+      page,
+      pageSize,
+      onlyActive: query.onlyActive,
+    });
+  }
+
   async getEmployeeById(actor: AuthenticatedUser, id: string) {
     const employee = await this.usersRepo.findEmployeeById(id);
     if (!employee) {
