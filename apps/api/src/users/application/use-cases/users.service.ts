@@ -21,6 +21,7 @@ import {
   CreateEmployeeInput,
   CreateLocationInput,
   CreatePositionInput,
+  EmployeeOptionEntity,
   UpdateDepartmentInput,
   UpdateEmployeeInput,
   UpdatePositionInput,
@@ -30,12 +31,23 @@ import {
 
 @Injectable()
 export class UsersService {
+  /** Caché corta de las opciones de trabajadores por alcance. */
+  private readonly optionsCache = new Map<
+    string,
+    { value: EmployeeOptionEntity[]; expires: number }
+  >();
+  private static readonly OPTIONS_TTL_MS = 30_000;
+
   constructor(
     @Inject(USERS_REPOSITORY_PORT)
     private readonly usersRepo: UsersRepositoryPort,
     @Inject(PASSWORD_HASHER_PORT)
     private readonly hasher: PasswordHasherPort,
     ) {}
+
+  private invalidateOptionsCache() {
+    this.optionsCache.clear();
+  }
 
   // ==========================================
   // DEPARTAMENTOS
@@ -165,39 +177,59 @@ export class UsersService {
     actor: AuthenticatedUser,
     query: { departmentId?: string; onlyActive?: boolean },
   ) {
+    const scope =
+      actor.role === 'AREA_MANAGER'
+        ? [...actor.managedDepartmentIds].sort().join(',')
+        : actor.role === 'ADMIN'
+          ? (query.departmentId ?? '*')
+          : (actor.employeeId ?? '*');
+    const key = [
+      actor.role,
+      scope,
+      query.onlyActive === undefined ? '' : String(query.onlyActive),
+    ].join('|');
+
+    const now = Date.now();
+    const hit = this.optionsCache.get(key);
+    if (hit && hit.expires > now) return hit.value;
+
+    let value: EmployeeOptionEntity[];
     // Consulta liviana: solo las columnas que usan los selectores.
     if (actor.role === 'ADMIN') {
-      return this.usersRepo.listEmployeeOptions({
+      value = await this.usersRepo.listEmployeeOptions({
         departmentId: query.departmentId,
         onlyActive: query.onlyActive,
       });
-    }
-
-    if (actor.role === 'AREA_MANAGER') {
+    } else if (actor.role === 'AREA_MANAGER') {
       if (query.departmentId && !actor.managedDepartmentIds.includes(query.departmentId)) {
         throw new ForbiddenDomainError('No tiene alcance sobre el departamento solicitado.');
       }
-      return this.usersRepo.listEmployeeOptions({
+      value = await this.usersRepo.listEmployeeOptions({
         departmentIds: query.departmentId
           ? [query.departmentId]
           : actor.managedDepartmentIds,
         onlyActive: query.onlyActive,
       });
+    } else if (!actor.employeeId) {
+      value = [];
+    } else {
+      const self = await this.usersRepo.findEmployeeById(actor.employeeId);
+      value = self
+        ? [
+            {
+              id: self.id,
+              employeeCode: self.employeeCode,
+              firstName: self.firstName,
+              lastName: self.lastName,
+              departmentId: self.departmentId,
+            },
+          ]
+        : [];
     }
 
-    if (!actor.employeeId) return [];
-    const self = await this.usersRepo.findEmployeeById(actor.employeeId);
-    return self
-      ? [
-          {
-            id: self.id,
-            employeeCode: self.employeeCode,
-            firstName: self.firstName,
-            lastName: self.lastName,
-            departmentId: self.departmentId,
-          },
-        ]
-      : [];
+    if (this.optionsCache.size > 50) this.optionsCache.clear();
+    this.optionsCache.set(key, { value, expires: now + UsersService.OPTIONS_TTL_MS });
+    return value;
   }
 
   async listEmployeesPage(
@@ -236,7 +268,7 @@ export class UsersService {
 
   async createEmployee(actor: AuthenticatedUser, input: CreateEmployeeInput) {
     const created = await this.usersRepo.createEmployee(input);
-    
+    this.invalidateOptionsCache();
     return created;
   }
 
@@ -251,7 +283,7 @@ export class UsersService {
     }
 
     const updated = await this.usersRepo.updateEmployee(id, input);
-    
+    this.invalidateOptionsCache();
     return updated;
   }
 
@@ -268,7 +300,7 @@ export class UsersService {
         'No se puede eliminar el trabajador porque tiene registros asociados (compensatorios, permisos, etc.).',
       );
     }
-
+    this.invalidateOptionsCache();
     return { message: 'Trabajador eliminado correctamente.' };
   }
 
@@ -291,6 +323,7 @@ export class UsersService {
 
   async bulkCreateEmployees(actor: AuthenticatedUser, inputs: BulkEmployeeImportInput[]) {
     const result = await this.usersRepo.bulkImportEmployees(inputs);
+    this.invalidateOptionsCache();
     return {
       message: `Carga masiva completada: ${result.created} trabajadores creados.`,
       created: result.created,
