@@ -261,6 +261,8 @@ function EmployeeForm({
   );
 }
 
+const PAGE_SIZE = 20;
+
 const TEMPLATE_HEADERS = [
   'ubicacion',
   'codigo',
@@ -288,11 +290,18 @@ export function EmployeesManagement({
 }) {
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [bulkResult, setBulkResult] = useState<{ success?: string; errors?: string[]; error?: string } | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [, deleteAction, deletePending] = useActionState(deleteEmployeeAction, {} as ManageState);
+
+  const totalPages = Math.max(1, Math.ceil(employees.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageStart = (currentPage - 1) * PAGE_SIZE;
+  const pageEnd = Math.min(pageStart + PAGE_SIZE, employees.length);
+  const pageEmployees = employees.slice(pageStart, pageEnd);
 
   function downloadTemplate() {
     downloadCsv('plantilla_trabajadores.csv', [
@@ -453,7 +462,14 @@ export function EmployeesManagement({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {employees.map((e) => (
+            {pageEmployees.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={13} className="py-6 text-center text-muted-foreground">
+                  No hay trabajadores registrados.
+                </TableCell>
+              </TableRow>
+            ) : null}
+            {pageEmployees.map((e) => (
               <TableRow key={e.id} className={editingId === e.id ? 'align-top' : ''}>
                 {editingId === e.id ? (
                   <TableCell colSpan={13}>
@@ -538,6 +554,34 @@ export function EmployeesManagement({
             ))}
           </TableBody>
         </Table>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            Mostrando {employees.length === 0 ? 0 : pageStart + 1}–{pageEnd} de {employees.length}{' '}
+            trabajadores
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={currentPage <= 1}
+              onClick={() => setPage(currentPage - 1)}
+            >
+              Anterior
+            </Button>
+            <span className="text-sm text-muted-foreground">
+              Página {currentPage} de {totalPages}
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={currentPage >= totalPages}
+              onClick={() => setPage(currentPage + 1)}
+            >
+              Siguiente
+            </Button>
+          </div>
+        </div>
       </CardContent>
     </Card>
   );
