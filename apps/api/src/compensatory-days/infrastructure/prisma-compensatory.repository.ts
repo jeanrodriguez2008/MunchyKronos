@@ -356,7 +356,15 @@ export class PrismaCompensatoryRepository implements CompensatoryRepositoryPort 
         isActive: true,
         ...(locationId ? { locationId } : {}),
       },
-      include: { compensatoryBalance: true },
+      select: {
+        id: true,
+        employeeCode: true,
+        firstName: true,
+        lastName: true,
+        compensatoryBalance: {
+          select: { totalEarned: true, totalUsed: true, availableBalance: true },
+        },
+      },
       orderBy: { lastName: 'asc' },
     });
 
@@ -371,7 +379,8 @@ export class PrismaCompensatoryRepository implements CompensatoryRepositoryPort 
     }));
 
     const overdueSince = subtractBusinessDays(new Date(), 5);
-    const overdueRecords = await this.prisma.compensatoryWorkRecord.findMany({
+    const overdueRecords = await this.prisma.compensatoryWorkRecord.groupBy({
+      by: ['employeeId'],
       where: {
         ...deptFilter,
         status: CompensatoryRecordStatus.CERTIFIED,
@@ -381,8 +390,6 @@ export class PrismaCompensatoryRepository implements CompensatoryRepositoryPort 
           ? { employeeId: { in: employees.map((e) => e.id) } }
           : {}),
       },
-      select: { employeeId: true },
-      distinct: ['employeeId'],
     });
 
     const overdueEmployeeIds = new Set(overdueRecords.map((r) => r.employeeId));

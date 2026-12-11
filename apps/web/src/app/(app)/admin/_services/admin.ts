@@ -40,11 +40,6 @@ export async function listLocations(): Promise<LocationRow[]> {
   });
 }
 
-export async function listAdminEmployees(): Promise<AdminEmployeeRow[]> {
-  const data = await apiFetch<unknown>('/api/v1/employees');
-  return z.array(adminEmployeeSchema).parse(data);
-}
-
 export interface AdminEmployeesPage {
   items: AdminEmployeeRow[];
   total: number;
