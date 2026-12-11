@@ -38,7 +38,7 @@ export async function EmployeeDashboard({ session }: { session: SessionUser }) {
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Hola, {name}</h1>
         <p className="text-sm text-muted-foreground">
-          Tu resumen personal de días compensatorios y permisos.
+          Tu resumen personal de días compensatorios.
         </p>
       </header>
 
@@ -64,13 +64,13 @@ export async function EmployeeDashboard({ session }: { session: SessionUser }) {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Tus permisos
+              Tus compensatorios
             </CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">
-              El detalle de tus fines de semana trabajados y días compensatorios está disponible en
-              la sección{' '}
+              El detalle de tus fines de semana trabajados y tu saldo está disponible en la
+              sección{' '}
               <span className="font-medium text-foreground">Compensatorios</span>.
             </p>
           </CardContent>
