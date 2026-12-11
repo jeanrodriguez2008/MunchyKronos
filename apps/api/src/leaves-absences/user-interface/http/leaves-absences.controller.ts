@@ -24,6 +24,7 @@ export class LeavesAbsencesController {
   constructor(private readonly service: LeavesAbsencesService) {}
 
   @Get()
+  @Roles('ADMIN')
   list(
     @CurrentUser() user: AuthenticatedUser,
     @Query(new ZodValidationPipe(listLeavesQuerySchema)) query: ListLeavesQueryDto,
@@ -32,6 +33,7 @@ export class LeavesAbsencesController {
   }
 
   @Post('requests')
+  @Roles('ADMIN')
   @RequirePermissions(PERMISSIONS.LEAVE_REQUEST_OWN)
   submitRequest(
     @CurrentUser() user: AuthenticatedUser,
@@ -41,7 +43,7 @@ export class LeavesAbsencesController {
   }
 
   @Post('unplanned')
-  @Roles('ADMIN', 'AREA_MANAGER')
+  @Roles('ADMIN')
   @RequirePermissions(PERMISSIONS.LEAVE_UNPLANNED_REGISTER)
   registerUnplannedAbsence(
     @CurrentUser() user: AuthenticatedUser,
@@ -52,7 +54,7 @@ export class LeavesAbsencesController {
   }
 
   @Patch(':id/review')
-  @Roles('ADMIN', 'AREA_MANAGER')
+  @Roles('ADMIN')
   review(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
@@ -62,6 +64,7 @@ export class LeavesAbsencesController {
   }
 
   @Patch(':id/cancel')
+  @Roles('ADMIN')
   cancel(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.service.cancelRequest(user, id);
   }

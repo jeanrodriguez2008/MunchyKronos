@@ -11,10 +11,11 @@ describe('RBAC Granular Permissions Resolution', () => {
     expect(perms).toContain(PERMISSIONS.COMPENSATORY_VOID);
   });
 
-  it('limita el alcance de EMPLOYEE a consultas y solicitudes propias', () => {
+  it('limita el alcance de EMPLOYEE a la consulta de sus compensatorios', () => {
     const perms = resolveEffectivePermissions('EMPLOYEE');
     expect(perms).toContain(PERMISSIONS.COMPENSATORY_READ_OWN);
-    expect(perms).toContain(PERMISSIONS.LEAVE_REQUEST_OWN);
+    expect(perms).not.toContain(PERMISSIONS.LEAVE_REQUEST_OWN);
+    expect(perms).not.toContain(PERMISSIONS.LEAVE_READ_OWN);
     expect(perms).not.toContain(PERMISSIONS.LEAVE_REVIEW_DEPARTMENT);
     expect(perms).not.toContain(PERMISSIONS.COMPENSATORY_CERTIFY);
   });

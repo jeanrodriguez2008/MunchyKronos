@@ -33,7 +33,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['ADMIN', 'AREA_MANAGER', 'EMPLOYEE'] },
   { href: '/compensatory', label: 'Compensatorios', icon: CalendarDays, roles: ['ADMIN', 'AREA_MANAGER', 'EMPLOYEE'] },
-  { href: '/absences', label: 'Permisos y ausencias', icon: CalendarClock, roles: ['ADMIN', 'AREA_MANAGER'] },
+  { href: '/absences', label: 'Permisos y ausencias', icon: CalendarClock, roles: ['ADMIN'] },
   { href: '/notifications', label: 'Notificaciones', icon: Bell, roles: ['ADMIN', 'AREA_MANAGER', 'EMPLOYEE'] },
   { href: '/admin', label: 'Administración', icon: Settings, roles: ['ADMIN'] },
 ];

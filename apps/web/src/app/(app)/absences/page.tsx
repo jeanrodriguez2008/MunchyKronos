@@ -16,9 +16,9 @@ export default async function AbsencesPage({
   const session = await getSession();
   if (!session) return null;
 
-  // La sección de permisos y ausencias es exclusiva de administración:
-  // los trabajadores (EMPLOYEE) no tienen acceso a esta pantalla.
-  if (session.role === 'EMPLOYEE') redirect('/dashboard');
+  // La sección de permisos y ausencias es exclusiva del administrador:
+  // solo el rol ADMIN puede otorgar y registrar permisos.
+  if (session.role !== 'ADMIN') redirect('/dashboard');
 
   const { locationId } = await searchParams;
 
