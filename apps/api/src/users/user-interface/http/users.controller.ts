@@ -169,6 +169,18 @@ export class EmployeesController {
     });
   }
 
+  @Get('options')
+  listOptions(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('departmentId') departmentId?: string,
+    @Query('onlyActive') onlyActive?: string,
+  ) {
+    return this.usersService.listEmployeeOptions(user, {
+      departmentId,
+      onlyActive: onlyActive === undefined ? undefined : onlyActive === 'true',
+    });
+  }
+
   @Get(':id')
   getById(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.usersService.getEmployeeById(user, id);

@@ -51,6 +51,11 @@ export interface CompensatoryRepositoryPort {
     locationId?: string,
   ): Promise<DepartmentCompensatorySummary>;
 
+  getDepartmentCompensatoryCounts(
+    departmentIds: string[],
+    locationId?: string,
+  ): Promise<{ pendingEnjoymentCount: number; overdueCount: number }>;
+
   isOfficialHoliday(date: Date): Promise<boolean>;
 
   getEffectivePolicy(departmentId: string): Promise<CompensatoryPolicyEntity | null>;

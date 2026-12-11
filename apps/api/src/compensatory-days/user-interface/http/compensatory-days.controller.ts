@@ -51,8 +51,9 @@ export class CompensatoryDaysController {
   getDepartmentSummary(
     @CurrentUser() user: AuthenticatedUser,
     @Query('locationId') locationId?: string,
+    @Query('countsOnly') countsOnly?: string,
   ) {
-    return this.service.getDepartmentSummary(user, locationId);
+    return this.service.getDepartmentSummary(user, locationId, countsOnly === 'true');
   }
 
   @Get('records')

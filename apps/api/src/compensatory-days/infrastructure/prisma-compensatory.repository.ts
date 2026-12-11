@@ -402,6 +402,45 @@ export class PrismaCompensatoryRepository implements CompensatoryRepositoryPort 
     };
   }
 
+  async getDepartmentCompensatoryCounts(
+    departmentIds: string[],
+    locationId?: string,
+  ): Promise<{ pendingEnjoymentCount: number; overdueCount: number }> {
+    const deptFilter =
+      departmentIds.length > 0 ? { departmentId: { in: departmentIds } } : {};
+    const employeeFilter = {
+      ...deptFilter,
+      isActive: true,
+      ...(locationId ? { locationId } : {}),
+    };
+
+    const overdueSince = subtractBusinessDays(new Date(), 5);
+
+    const [pendingEnjoymentCount, overdueGroups] = await Promise.all([
+      this.prisma.compensatoryBalance.count({
+        where: {
+          availableBalance: { gt: 0 },
+          employee: employeeFilter,
+        },
+      }),
+      this.prisma.compensatoryWorkRecord.groupBy({
+        by: ['employeeId'],
+        where: {
+          ...deptFilter,
+          status: CompensatoryRecordStatus.CERTIFIED,
+          daysRemaining: { gt: 0 },
+          workDate: { lt: overdueSince },
+          ...(locationId ? { employee: { locationId } } : {}),
+        },
+      }),
+    ]);
+
+    return {
+      pendingEnjoymentCount,
+      overdueCount: overdueGroups.length,
+    };
+  }
+
   async listBlockedDates(departmentId?: string): Promise<BlockedDateEntity[]> {
     const rows = await this.prisma.blockedDate.findMany({
       where: departmentId

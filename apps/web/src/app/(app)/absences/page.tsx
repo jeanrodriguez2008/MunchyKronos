@@ -1,5 +1,5 @@
 import { getSession } from '@/lib/auth';
-import { listEmployees } from '@/lib/employees';
+import { listEmployeeOptions } from '@/lib/employees';
 import { listLocationOptions } from '@/lib/locations';
 import { SedeFilter } from '@/components/sede-filter';
 import { listLeaves } from './_services/absences';
@@ -57,7 +57,7 @@ export default async function AbsencesPage({
 
   const [leaves, employees, locations] = await Promise.all([
     listLeaves({ locationId }),
-    listEmployees().catch(() => []),
+    listEmployeeOptions().catch(() => []),
     listLocationOptions().catch(() => []),
   ]);
 

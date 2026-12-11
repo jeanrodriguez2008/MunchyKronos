@@ -3,14 +3,16 @@ import { getSession } from '@/lib/auth';
 import { Sidebar } from '@/components/sidebar';
 import { Footer } from '@/components/footer';
 import { CompensatoryBanner } from '@/components/compensatory-banner';
-import { getDepartmentSummary } from './compensatory/_services/compensatory';
+import { getDepartmentSummaryCounts } from './compensatory/_services/compensatory';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
   if (!session) redirect('/login');
 
   const showBanner = session.role === 'ADMIN' || session.role === 'AREA_MANAGER';
-  const summary = showBanner ? await getDepartmentSummary().catch(() => null) : null;
+  const summary = showBanner
+    ? await getDepartmentSummaryCounts().catch(() => null)
+    : null;
 
   return (
     <div className="flex min-h-screen flex-col bg-muted/30">

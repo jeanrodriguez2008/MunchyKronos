@@ -161,6 +161,22 @@ export class UsersService {
     return self ? [self] : [];
   }
 
+  async listEmployeeOptions(
+    actor: AuthenticatedUser,
+    query: { departmentId?: string; onlyActive?: boolean },
+  ) {
+    const employees = await this.listEmployees(actor, query);
+    // Solo los campos que necesitan los selectores de los formularios:
+    // reduce el peso de la respuesta (404 trabajadores) de forma notable.
+    return employees.map((e) => ({
+      id: e.id,
+      employeeCode: e.employeeCode,
+      firstName: e.firstName,
+      lastName: e.lastName,
+      departmentId: e.departmentId,
+    }));
+  }
+
   async getEmployeeById(actor: AuthenticatedUser, id: string) {
     const employee = await this.usersRepo.findEmployeeById(id);
     if (!employee) {

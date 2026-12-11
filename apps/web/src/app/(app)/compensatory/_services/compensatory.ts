@@ -38,7 +38,7 @@ export async function getBalance(employeeId: string): Promise<Balance> {
 }
 
 export async function listEmployees(): Promise<Employee[]> {
-  const data = await apiFetch<unknown>('/api/v1/employees?onlyActive=true');
+  const data = await apiFetch<unknown>('/api/v1/employees/options?onlyActive=true');
   return z.array(employeeSchema).parse(data);
 }
 
@@ -48,4 +48,20 @@ export async function getDepartmentSummary(locationId?: string): Promise<Departm
     `/api/v1/compensatory-days/department-summary${qs}`,
   );
   return departmentSummarySchema.parse(data);
+}
+
+/**
+ * Solo los contadores que usa el banner global (sin cargar la lista de
+ * 400+ trabajadores en cada pantalla).
+ */
+export async function getDepartmentSummaryCounts(): Promise<{
+  pendingEnjoymentCount: number;
+  overdueCount: number;
+}> {
+  const data = await apiFetch<unknown>(
+    '/api/v1/compensatory-days/department-summary?countsOnly=true',
+  );
+  return z
+    .object({ pendingEnjoymentCount: z.number(), overdueCount: z.number() })
+    .parse(data);
 }

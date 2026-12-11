@@ -182,7 +182,7 @@ export class CompensatoryDaysService {
     return this.repo.listWorkRecords(filter);
   }
 
-  async getDepartmentSummary(actor: AuthenticatedUser, locationId?: string) {
+  async getDepartmentSummary(actor: AuthenticatedUser, locationId?: string, countsOnly = false) {
     if (actor.role === 'EMPLOYEE') {
       throw new ForbiddenDomainError('No tiene acceso al resumen del área.');
     }
@@ -199,6 +199,22 @@ export class CompensatoryDaysService {
     }
 
     const departmentIds = actor.role === 'ADMIN' ? [] : actor.managedDepartmentIds;
+
+    if (countsOnly) {
+      const counts = await this.repo.getDepartmentCompensatoryCounts(
+        departmentIds,
+        locationId,
+      );
+      return {
+        totalGenerated: 0,
+        totalUsed: 0,
+        totalAvailable: 0,
+        pendingEnjoymentCount: counts.pendingEnjoymentCount,
+        overdueCount: counts.overdueCount,
+        workers: [],
+      };
+    }
+
     return this.repo.getDepartmentCompensatorySummary(departmentIds, locationId);
   }
 
