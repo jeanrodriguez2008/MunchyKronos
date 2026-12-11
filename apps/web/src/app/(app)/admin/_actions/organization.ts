@@ -106,7 +106,10 @@ function buildEmployeePayload(formData: FormData) {
     hireDate: formData.get('hireDate'),
     departmentId: formData.get('departmentId'),
     positionId: formData.get('positionId'),
+    locationId: formData.get('locationId') || null,
     employmentType: formData.get('employmentType'),
+    gender: formData.get('gender') || null,
+    payrollType: formData.get('payrollType') || null,
   };
 }
 

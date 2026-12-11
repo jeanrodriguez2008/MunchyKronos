@@ -6,6 +6,7 @@ import { PrismaUsersRepository } from './infrastructure/prisma-users.repository'
 import {
   DepartmentsController,
   EmployeesController,
+  LocationsController,
   PositionsController,
   UsersController,
 } from './user-interface/http/users.controller';
@@ -15,6 +16,7 @@ import {
   controllers: [
     DepartmentsController,
     PositionsController,
+    LocationsController,
     EmployeesController,
     UsersController,
   ],

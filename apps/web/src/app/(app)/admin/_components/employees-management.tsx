@@ -22,8 +22,15 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { downloadCsv, parseCsv } from '@/lib/csv';
-import type { AdminEmployeeRow, BulkEmployee, DepartmentRow, PositionRow } from '../_schemas/admin';
+import { downloadCsv } from '@/lib/csv';
+import { parseSpreadsheet } from '@/lib/spreadsheet';
+import type {
+  AdminEmployeeRow,
+  BulkEmployee,
+  DepartmentRow,
+  LocationRow,
+  PositionRow,
+} from '../_schemas/admin';
 import {
   bulkCreateEmployeesAction,
   bulkEmployeeSchema,
@@ -38,17 +45,98 @@ const EMPLOYMENT_LABELS: Record<string, string> = {
   CONTRATADO: 'Contratado',
 };
 
+const PAYROLL_LABELS: Record<string, string> = {
+  CONFIDENCIAL: 'Confidencial',
+  MENSUAL: 'Mensual',
+  SEMANAL: 'Semanal',
+};
+
+const GENDER_LABELS: Record<string, string> = {
+  M: 'Masculino',
+  F: 'Femenino',
+};
+
+function normalizeHeader(raw: string): string {
+  return (raw ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+}
+
+/** Mapea una cabecera (del Excel original o de la plantilla) a una clave canónica. */
+function mapHeaderKey(raw: string): string | null {
+  const key = normalizeHeader(raw);
+  switch (key) {
+    case 'ubicacion':
+    case 'sede':
+    case 'planta':
+      return 'ubicacion';
+    case 'codigo':
+    case 'ficha':
+      return 'codigo';
+    case 'apellidos':
+    case 'apellido':
+      return 'apellidos';
+    case 'nombres':
+    case 'nombre':
+      return 'nombres';
+    case 'ci':
+    case 'cedula':
+      return 'cedula';
+    case 'sexo':
+    case 'genero':
+      return 'sexo';
+    case 'area':
+    case 'departamento':
+      return 'area';
+    case 'cargo':
+    case 'posicion':
+    case 'puesto':
+      return 'cargo';
+    case 'nomina':
+      return 'nomina';
+    case 'ingreso':
+    case 'fechaingreso':
+    case 'fechacontratacion':
+      return 'ingreso';
+    case 'estatus':
+    case 'tipoempleo':
+    case 'tipo':
+      return 'estatus';
+    default:
+      return null; // fechahoy, anos, meses… se ignoran
+  }
+}
+
+function normalizeGender(raw: string): 'M' | 'F' | null {
+  const v = normalizeHeader(raw);
+  if (v === 'm' || v === 'masculino') return 'M';
+  if (v === 'f' || v === 'femenino') return 'F';
+  return null;
+}
+
+function normalizePayroll(raw: string): 'CONFIDENCIAL' | 'MENSUAL' | 'SEMANAL' | null {
+  const v = normalizeHeader(raw);
+  if (v === 'confidencial') return 'CONFIDENCIAL';
+  if (v === 'mensual') return 'MENSUAL';
+  if (v === 'semanal') return 'SEMANAL';
+  return null;
+}
+
 function EmployeeForm({
   mode,
   employee,
   departments,
   positions,
+  locations,
   onDone,
 }: {
   mode: 'create' | 'edit';
   employee?: AdminEmployeeRow;
   departments: DepartmentRow[];
   positions: PositionRow[];
+  locations: LocationRow[];
   onDone: () => void;
 }) {
   const action = mode === 'create' ? createEmployeeAction : updateEmployeeAction;
@@ -128,6 +216,37 @@ function EmployeeForm({
         </div>
       </div>
 
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-1.5">
+          <Label>Sede / Ubicación</Label>
+          <Select name="locationId" defaultValue={employee?.locationId ?? ''}>
+            <option value="">—</option>
+            {locations.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="grid gap-1.5">
+          <Label>Sexo</Label>
+          <Select name="gender" defaultValue={employee?.gender ?? ''}>
+            <option value="">—</option>
+            <option value="M">Masculino</option>
+            <option value="F">Femenino</option>
+          </Select>
+        </div>
+        <div className="grid gap-1.5">
+          <Label>Tipo de nómina</Label>
+          <Select name="payrollType" defaultValue={employee?.payrollType ?? ''}>
+            <option value="">—</option>
+            <option value="CONFIDENCIAL">Confidencial</option>
+            <option value="MENSUAL">Mensual</option>
+            <option value="SEMANAL">Semanal</option>
+          </Select>
+        </div>
+      </div>
+
       {state.error ? <p className="text-sm text-destructive">{state.error}</p> : null}
 
       <div className="flex gap-2">
@@ -143,24 +262,29 @@ function EmployeeForm({
 }
 
 const TEMPLATE_HEADERS = [
+  'ubicacion',
   'codigo',
+  'apellidos',
+  'nombres',
   'cedula',
-  'nombre',
-  'apellido',
-  'departamento',
+  'sexo',
+  'area',
   'cargo',
-  'fechaContratacion',
-  'tipoEmpleo',
+  'nomina',
+  'ingreso',
+  'estatus',
 ];
 
 export function EmployeesManagement({
   employees,
   departments,
   positions,
+  locations,
 }: {
   employees: AdminEmployeeRow[];
   departments: DepartmentRow[];
   positions: PositionRow[];
+  locations: LocationRow[];
 }) {
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -173,7 +297,19 @@ export function EmployeesManagement({
   function downloadTemplate() {
     downloadCsv('plantilla_trabajadores.csv', [
       TEMPLATE_HEADERS,
-      ['MK-0002', 'V-12345678', 'Juan', 'Pérez', 'Producción y Empaque', 'Operador de Planta', '2026-01-15', 'FIJO'],
+      [
+        'MORITA 01',
+        '0001',
+        'PEREZ',
+        'JUAN',
+        '12345678',
+        'M',
+        'COORDINACION PRODUCCION',
+        'OPERADOR(A) PRODUCCION',
+        'SEMANAL',
+        '2024-01-15',
+        'CONTRATADO',
+      ],
     ]);
   }
 
@@ -181,44 +317,35 @@ export function EmployeesManagement({
     setBulkBusy(true);
     setBulkResult(null);
     try {
-      const rows = parseCsv(await file.text());
+      const rows = await parseSpreadsheet(file);
       if (rows.length < 2) {
         setBulkResult({ error: 'El archivo está vacío o no tiene filas de datos.' });
         return;
       }
-      const header = rows[0].map((h) => h.toLowerCase().trim());
+
+      const headerKeys = rows[0].map(mapHeaderKey);
       const employeesToCreate: BulkEmployee[] = [];
       const errors: string[] = [];
 
       for (let i = 1; i < rows.length; i++) {
         const row = rows[i];
         const map: Record<string, string> = {};
-        header.forEach((h, idx) => (map[h] = row[idx] ?? ''));
-
-        const dept = departments.find(
-          (d) => d.name.toLowerCase() === (map['departamento'] ?? '').toLowerCase(),
-        );
-        const pos = positions.find(
-          (p) => p.name.toLowerCase() === (map['cargo'] ?? '').toLowerCase(),
-        );
-        if (!dept) {
-          errors.push(`Fila ${i + 1}: departamento no encontrado "${map['departamento']}"`);
-          continue;
-        }
-        if (!pos) {
-          errors.push(`Fila ${i + 1}: cargo no encontrado "${map['cargo']}"`);
-          continue;
-        }
+        headerKeys.forEach((key, idx) => {
+          if (key) map[key] = (row[idx] ?? '').trim();
+        });
 
         const parsed = bulkEmployeeSchema.safeParse({
           employeeCode: map['codigo'],
           nationalId: map['cedula'],
-          firstName: map['nombre'],
-          lastName: map['apellido'],
-          hireDate: map['fechacontratacion'],
-          departmentId: dept.id,
-          positionId: pos.id,
-          employmentType: (map['tipoempleo'] ?? 'FIJO').toUpperCase(),
+          firstName: map['nombres'],
+          lastName: map['apellidos'],
+          hireDate: map['ingreso'],
+          employmentType: (map['estatus'] ?? 'FIJO').toUpperCase(),
+          gender: normalizeGender(map['sexo']),
+          payrollType: normalizePayroll(map['nomina']),
+          departmentName: map['area'],
+          positionName: map['cargo'],
+          locationName: map['ubicacion'],
         });
 
         if (!parsed.success) {
@@ -268,7 +395,7 @@ export function EmployeesManagement({
           <input
             ref={fileRef}
             type="file"
-            accept=".csv,text/csv"
+            accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -286,6 +413,7 @@ export function EmployeesManagement({
             mode="create"
             departments={departments}
             positions={positions}
+            locations={locations}
             onDone={() => setCreating(false)}
           />
         ) : null}
@@ -312,9 +440,12 @@ export function EmployeesManagement({
               <TableHead>Código</TableHead>
               <TableHead>Nombre</TableHead>
               <TableHead>Cédula</TableHead>
+              <TableHead>Sede</TableHead>
               <TableHead>Departamento</TableHead>
               <TableHead>Cargo</TableHead>
               <TableHead>Tipo</TableHead>
+              <TableHead>Nómina</TableHead>
+              <TableHead>Sexo</TableHead>
               <TableHead className="text-right">Saldo comp.</TableHead>
               <TableHead>Estado</TableHead>
               <TableHead className="text-right">Acciones</TableHead>
@@ -324,12 +455,13 @@ export function EmployeesManagement({
             {employees.map((e) => (
               <TableRow key={e.id} className={editingId === e.id ? 'align-top' : ''}>
                 {editingId === e.id ? (
-                  <TableCell colSpan={9}>
+                  <TableCell colSpan={12}>
                     <EmployeeForm
                       mode="edit"
                       employee={e}
                       departments={departments}
                       positions={positions}
+                      locations={locations}
                       onDone={() => setEditingId(null)}
                     />
                   </TableCell>
@@ -340,6 +472,7 @@ export function EmployeesManagement({
                       {e.firstName} {e.lastName}
                     </TableCell>
                     <TableCell>{e.nationalId}</TableCell>
+                    <TableCell>{e.locationName ?? '—'}</TableCell>
                     <TableCell>{e.departmentName}</TableCell>
                     <TableCell>{e.positionName}</TableCell>
                     <TableCell>
@@ -347,6 +480,10 @@ export function EmployeesManagement({
                         {EMPLOYMENT_LABELS[e.employmentType] ?? e.employmentType}
                       </Badge>
                     </TableCell>
+                    <TableCell>
+                      {e.payrollType ? (PAYROLL_LABELS[e.payrollType] ?? e.payrollType) : '—'}
+                    </TableCell>
+                    <TableCell>{e.gender ? (GENDER_LABELS[e.gender] ?? e.gender) : '—'}</TableCell>
                     <TableCell className="text-right">
                       {e.availableCompensatoryBalance.toLocaleString('es-VE', {
                         maximumFractionDigits: 2,

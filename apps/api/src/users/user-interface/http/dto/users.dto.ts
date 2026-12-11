@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { EMPLOYMENT_TYPES } from '../../../../shared/domain/employment-type';
+import { GENDERS } from '../../../../shared/domain/gender';
+import { PAYROLL_TYPES } from '../../../../shared/domain/payroll-type';
 import { USER_STATUSES } from '../../../../shared/domain/user-status';
 import { USER_ROLES } from '../../../../shared/security/permissions.constants';
 
@@ -36,6 +38,12 @@ export const updatePositionSchema = createPositionSchema
   .extend({ isActive: z.boolean().optional() });
 export type UpdatePositionDto = z.infer<typeof updatePositionSchema>;
 
+export const createLocationSchema = z.object({
+  code: z.string().min(2).max(24),
+  name: z.string().min(2).max(120),
+});
+export type CreateLocationDto = z.infer<typeof createLocationSchema>;
+
 export const createEmployeeSchema = z.object({
   employeeCode: z.string().min(2).max(32),
   nationalId: z.string().min(5).max(32),
@@ -46,7 +54,10 @@ export const createEmployeeSchema = z.object({
   weeklyScheduledDays: z.number().int().min(1).max(7).optional(),
   departmentId: z.string().min(1),
   positionId: z.string().min(1),
+  locationId: z.string().nullable().optional(),
   employmentType: z.enum(EMPLOYMENT_TYPES).optional(),
+  gender: z.enum(GENDERS).nullable().optional(),
+  payrollType: z.enum(PAYROLL_TYPES).nullable().optional(),
 });
 export type CreateEmployeeDto = z.infer<typeof createEmployeeSchema>;
 
@@ -57,13 +68,30 @@ export const updateEmployeeSchema = z.object({
   weeklyScheduledDays: z.number().int().min(1).max(7).optional(),
   departmentId: z.string().min(1).optional(),
   positionId: z.string().min(1).optional(),
+  locationId: z.string().nullable().optional(),
   employmentType: z.enum(EMPLOYMENT_TYPES).optional(),
+  gender: z.enum(GENDERS).nullable().optional(),
+  payrollType: z.enum(PAYROLL_TYPES).nullable().optional(),
   isActive: z.boolean().optional(),
 });
 export type UpdateEmployeeDto = z.infer<typeof updateEmployeeSchema>;
 
+export const bulkImportEmployeeSchema = z.object({
+  employeeCode: z.string().min(2).max(32),
+  nationalId: z.string().min(5).max(32),
+  firstName: z.string().min(2).max(80),
+  lastName: z.string().min(2).max(80),
+  hireDate: z.coerce.date(),
+  employmentType: z.enum(EMPLOYMENT_TYPES).optional(),
+  gender: z.enum(GENDERS).nullable().optional(),
+  payrollType: z.enum(PAYROLL_TYPES).nullable().optional(),
+  departmentName: z.string().min(1),
+  positionName: z.string().min(1),
+  locationName: z.string().min(1),
+});
+
 export const bulkCreateEmployeesSchema = z.object({
-  employees: z.array(createEmployeeSchema).min(1).max(500),
+  employees: z.array(bulkImportEmployeeSchema).min(1).max(500),
 });
 export type BulkCreateEmployeesDto = z.infer<typeof bulkCreateEmployeesSchema>;
 

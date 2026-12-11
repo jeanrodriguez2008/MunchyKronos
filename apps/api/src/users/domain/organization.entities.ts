@@ -1,4 +1,6 @@
 import { EmploymentType } from '../../shared/domain/employment-type';
+import { Gender } from '../../shared/domain/gender';
+import { PayrollType } from '../../shared/domain/payroll-type';
 import { UserStatus } from '../../shared/domain/user-status';
 import { UserRole } from '../../shared/security/permissions.constants';
 
@@ -25,6 +27,15 @@ export interface PositionEntity {
   updatedAt: Date;
 }
 
+export interface LocationEntity {
+  id: string;
+  code: string;
+  name: string;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface EmployeeEntity {
   id: string;
   employeeCode: string;
@@ -38,8 +49,12 @@ export interface EmployeeEntity {
   departmentName: string;
   positionId: string;
   positionName: string;
+  locationId: string | null;
+  locationName: string | null;
   userId: string | null;
   employmentType: EmploymentType;
+  gender: Gender | null;
+  payrollType: PayrollType | null;
   availableCompensatoryBalance: number;
   isActive: boolean;
   createdAt: Date;

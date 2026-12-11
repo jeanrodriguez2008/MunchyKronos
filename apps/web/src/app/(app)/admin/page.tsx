@@ -3,6 +3,7 @@ import { getSession } from '@/lib/auth';
 import {
   listAdminEmployees,
   listDepartments,
+  listLocations,
   listPositions,
   listUsers,
 } from './_services/admin';
@@ -16,11 +17,12 @@ export default async function AdminPage() {
   if (!session) return null;
   if (session.role !== 'ADMIN') redirect('/dashboard');
 
-  const [users, departments, employees, positions] = await Promise.all([
+  const [users, departments, employees, positions, locations] = await Promise.all([
     listUsers().catch(() => []),
     listDepartments().catch(() => []),
     listAdminEmployees().catch(() => []),
     listPositions().catch(() => []),
+    listLocations().catch(() => []),
   ]);
 
   return (
@@ -42,6 +44,7 @@ export default async function AdminPage() {
         employees={employees}
         departments={departments}
         positions={positions}
+        locations={locations}
       />
     </div>
   );

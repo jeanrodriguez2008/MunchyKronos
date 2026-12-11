@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EmploymentType, Prisma, Role } from '@prisma/client';
+import { EmploymentType, Gender, PayrollType, Prisma, Role } from '@prisma/client';
 import { UserStatus } from '../../shared/domain/user-status';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import {
@@ -7,8 +7,10 @@ import {
   UserRole,
 } from '../../shared/security/permissions.constants';
 import {
+  BulkEmployeeImportInput,
   CreateDepartmentInput,
   CreateEmployeeInput,
+  CreateLocationInput,
   CreatePositionInput,
   CreateUserInput,
   UpdateDepartmentInput,
@@ -20,6 +22,7 @@ import {
 import {
   DepartmentEntity,
   EmployeeEntity,
+  LocationEntity,
   PositionEntity,
   UserEntity,
 } from '../domain/organization.entities';
@@ -115,6 +118,19 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
     });
   }
 
+  async listLocations(): Promise<LocationEntity[]> {
+    return this.prisma.location.findMany({ orderBy: { name: 'asc' } });
+  }
+
+  async createLocation(input: CreateLocationInput): Promise<LocationEntity> {
+    return this.prisma.location.create({
+      data: {
+        code: input.code.toUpperCase(),
+        name: input.name,
+      },
+    });
+  }
+
   async listEmployees(filter: {
     departmentIds?: string[];
     departmentId?: string;
@@ -135,6 +151,7 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
       include: {
         department: { select: { name: true } },
         position: { select: { name: true } },
+        location: { select: { name: true } },
         compensatoryBalance: { select: { availableBalance: true } },
       },
       orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
@@ -149,6 +166,7 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
       include: {
         department: { select: { name: true } },
         position: { select: { name: true } },
+        location: { select: { name: true } },
         compensatoryBalance: { select: { availableBalance: true } },
       },
     });
@@ -167,12 +185,16 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
         weeklyScheduledDays: input.weeklyScheduledDays ?? 5,
         departmentId: input.departmentId,
         positionId: input.positionId,
+        locationId: input.locationId ?? null,
         employmentType: (input.employmentType as EmploymentType) ?? EmploymentType.FIJO,
+        gender: (input.gender as Gender | null) ?? null,
+        payrollType: (input.payrollType as PayrollType | null) ?? null,
         compensatoryBalance: { create: {} },
       },
       include: {
         department: { select: { name: true } },
         position: { select: { name: true } },
+        location: { select: { name: true } },
         compensatoryBalance: { select: { availableBalance: true } },
       },
     });
@@ -186,6 +208,7 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
       include: {
         department: { select: { name: true } },
         position: { select: { name: true } },
+        location: { select: { name: true } },
         compensatoryBalance: { select: { availableBalance: true } },
       },
     });
@@ -206,21 +229,93 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
     await this.prisma.department.delete({ where: { id } });
   }
 
-  async bulkCreateEmployees(
-    inputs: CreateEmployeeInput[],
+  async bulkImportEmployees(
+    inputs: BulkEmployeeImportInput[],
   ): Promise<{ created: number; errors: string[] }> {
+    // Cargar catálogos existentes una sola vez para resolver o crear por nombre.
+    const [departments, positions, locations] = await Promise.all([
+      this.prisma.department.findMany({ select: { id: true, code: true, name: true } }),
+      this.prisma.position.findMany({ select: { id: true, code: true, name: true } }),
+      this.prisma.location.findMany({ select: { id: true, code: true, name: true } }),
+    ]);
+
+    const deptByKey = new Map(departments.map((d) => [normalize(d.name), d]));
+    const posByKey = new Map(positions.map((p) => [normalize(p.name), p]));
+    const locByKey = new Map(locations.map((l) => [normalize(l.name), l]));
+
+    const usedDeptCodes = new Set(departments.map((d) => d.code));
+    const usedPosCodes = new Set(positions.map((p) => p.code));
+    const usedLocCodes = new Set(locations.map((l) => l.code));
+
     let created = 0;
     const errors: string[] = [];
+
     for (const input of inputs) {
       try {
-        await this.createEmployee(input);
+        const dept = await this.resolveOrCreate(
+          deptByKey,
+          normalize(input.departmentName),
+          input.departmentName,
+          'DEP',
+          usedDeptCodes,
+          (code, name) => this.prisma.department.create({ data: { code, name } }),
+        );
+        const pos = await this.resolveOrCreate(
+          posByKey,
+          normalize(input.positionName),
+          input.positionName,
+          'POS',
+          usedPosCodes,
+          (code, name) =>
+            this.prisma.position.create({ data: { code, name, departmentId: dept.id } }),
+        );
+        const loc = await this.resolveOrCreate(
+          locByKey,
+          normalize(input.locationName),
+          input.locationName,
+          'LOC',
+          usedLocCodes,
+          (code, name) => this.prisma.location.create({ data: { code, name } }),
+        );
+
+        await this.createEmployee({
+          employeeCode: input.employeeCode,
+          nationalId: input.nationalId,
+          firstName: input.firstName,
+          lastName: input.lastName,
+          hireDate: input.hireDate,
+          departmentId: dept.id,
+          positionId: pos.id,
+          locationId: loc.id,
+          employmentType: input.employmentType,
+          gender: input.gender,
+          payrollType: input.payrollType,
+        });
         created++;
       } catch (e) {
         const msg = e instanceof Error ? e.message : 'Error desconocido';
         errors.push(`${input.employeeCode}: ${msg}`);
       }
     }
+
     return { created, errors };
+  }
+
+  private async resolveOrCreate(
+    map: Map<string, { id: string; code: string; name: string }>,
+    key: string,
+    name: string,
+    prefix: string,
+    usedCodes: Set<string>,
+    createFn: (code: string, name: string) => Promise<{ id: string; code: string; name: string }>,
+  ): Promise<{ id: string; code: string; name: string }> {
+    const existing = map.get(key);
+    if (existing) return existing;
+    const code = uniqueCode(slugify(name, prefix), usedCodes);
+    const created = await createFn(code, name);
+    usedCodes.add(code);
+    map.set(key, created);
+    return created;
   }
 
   async listUsers(): Promise<UserEntity[]> {
@@ -422,8 +517,12 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
     department: { name: string };
     positionId: string;
     position: { name: string };
+    locationId: string | null;
+    location: { name: string } | null;
     userId: string | null;
     employmentType: string;
+    gender: string | null;
+    payrollType: string | null;
     compensatoryBalance: { availableBalance: unknown } | null;
     isActive: boolean;
     createdAt: Date;
@@ -442,8 +541,12 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
       departmentName: r.department.name,
       positionId: r.positionId,
       positionName: r.position.name,
+      locationId: r.locationId,
+      locationName: r.location?.name ?? null,
       userId: r.userId,
       employmentType: r.employmentType as EmploymentType,
+      gender: r.gender as Gender | null,
+      payrollType: r.payrollType as PayrollType | null,
       availableCompensatoryBalance: Number(r.compensatoryBalance?.availableBalance ?? 0),
       isActive: r.isActive,
       createdAt: r.createdAt,
@@ -484,4 +587,32 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
       updatedAt: r.updatedAt,
     };
   }
+}
+
+function normalize(value: string): string {
+  return (value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function slugify(name: string, prefix: string): string {
+  const slug =
+    (name ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 30) || 'GEN';
+  return `${prefix}-${slug}`;
+}
+
+function uniqueCode(base: string, usedCodes: Set<string>): string {
+  if (!usedCodes.has(base)) return base;
+  let i = 2;
+  while (usedCodes.has(`${base}-${i}`)) i++;
+  return `${base}-${i}`;
 }

@@ -31,6 +31,13 @@ export const positionSchema = z.object({
 });
 export type PositionRow = z.infer<typeof positionSchema>;
 
+export const locationSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+});
+export type LocationRow = z.infer<typeof locationSchema>;
+
 export const adminEmployeeSchema = z.object({
   id: z.string(),
   employeeCode: z.string(),
@@ -42,7 +49,11 @@ export const adminEmployeeSchema = z.object({
   departmentName: z.string(),
   positionId: z.string(),
   positionName: z.string(),
+  locationId: z.string().nullable(),
+  locationName: z.string().nullable(),
   employmentType: z.enum(['FIJO', 'CONTRATADO']),
+  gender: z.enum(['M', 'F']).nullable(),
+  payrollType: z.enum(['CONFIDENCIAL', 'MENSUAL', 'SEMANAL']).nullable(),
   availableCompensatoryBalance: z.number(),
   isActive: z.boolean(),
 });
@@ -64,7 +75,10 @@ export const employeeFormSchema = z.object({
   hireDate: z.string().min(1, 'Selecciona la fecha de contratación.'),
   departmentId: z.string().min(1, 'Selecciona el departamento.'),
   positionId: z.string().min(1, 'Selecciona el cargo.'),
+  locationId: z.string().nullable().optional(),
   employmentType: z.enum(['FIJO', 'CONTRATADO']),
+  gender: z.enum(['M', 'F']).nullable().optional(),
+  payrollType: z.enum(['CONFIDENCIAL', 'MENSUAL', 'SEMANAL']).nullable().optional(),
 });
 
 export const bulkEmployeeSchema = z.object({
@@ -73,9 +87,12 @@ export const bulkEmployeeSchema = z.object({
   firstName: z.string().min(2).max(80),
   lastName: z.string().min(2).max(80),
   hireDate: z.string().min(1),
-  departmentId: z.string().min(1),
-  positionId: z.string().min(1),
   employmentType: z.enum(['FIJO', 'CONTRATADO']),
+  gender: z.enum(['M', 'F']).nullable().optional(),
+  payrollType: z.enum(['CONFIDENCIAL', 'MENSUAL', 'SEMANAL']).nullable().optional(),
+  departmentName: z.string().min(1),
+  positionName: z.string().min(1),
+  locationName: z.string().min(1),
 });
 export type BulkEmployee = z.infer<typeof bulkEmployeeSchema>;
 

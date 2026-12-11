@@ -16,8 +16,10 @@ import {
 } from '../../../shared/security/authenticated-user.interface';
 import { UserRole } from '../../../shared/security/permissions.constants';
 import {
+  BulkEmployeeImportInput,
   CreateDepartmentInput,
   CreateEmployeeInput,
+  CreateLocationInput,
   CreatePositionInput,
   UpdateDepartmentInput,
   UpdateEmployeeInput,
@@ -111,6 +113,18 @@ export class UsersService {
 
   updatePosition(id: string, input: UpdatePositionInput) {
     return this.usersRepo.updatePosition(id, input);
+  }
+
+  // ==========================================
+  // UBICACIONES / SEDES
+  // ==========================================
+
+  listLocations() {
+    return this.usersRepo.listLocations();
+  }
+
+  createLocation(input: CreateLocationInput) {
+    return this.usersRepo.createLocation(input);
   }
 
   // ==========================================
@@ -218,8 +232,8 @@ export class UsersService {
     return { message: 'Departamento eliminado correctamente.' };
   }
 
-  async bulkCreateEmployees(actor: AuthenticatedUser, inputs: CreateEmployeeInput[]) {
-    const result = await this.usersRepo.bulkCreateEmployees(inputs);
+  async bulkCreateEmployees(actor: AuthenticatedUser, inputs: BulkEmployeeImportInput[]) {
+    const result = await this.usersRepo.bulkImportEmployees(inputs);
     return {
       message: `Carga masiva completada: ${result.created} trabajadores creados.`,
       created: result.created,

@@ -28,6 +28,8 @@ import {
   createEmployeeSchema,
   CreatePositionDto,
   createPositionSchema,
+  CreateLocationDto,
+  createLocationSchema,
   CreateUserDto,
   createUserSchema,
   UpdateDepartmentDto,
@@ -131,6 +133,23 @@ export class PositionsController {
     @Body(new ZodValidationPipe(updatePositionSchema)) dto: UpdatePositionDto,
   ) {
     return this.usersService.updatePosition(id, dto);
+  }
+}
+
+@Controller('locations')
+export class LocationsController {
+  constructor(private readonly usersService: UsersService) {}
+
+  @Get()
+  list() {
+    return this.usersService.listLocations();
+  }
+
+  @Post()
+  @Roles('ADMIN')
+  @RequirePermissions(PERMISSIONS.EMPLOYEE_MANAGE)
+  create(@Body(new ZodValidationPipe(createLocationSchema)) dto: CreateLocationDto) {
+    return this.usersService.createLocation(dto);
   }
 }
 

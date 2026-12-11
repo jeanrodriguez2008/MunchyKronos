@@ -29,6 +29,17 @@ enum EmploymentType {
   CONTRATADO
 }
 
+enum Gender {
+  M
+  F
+}
+
+enum PayrollType {
+  CONFIDENCIAL
+  MENSUAL
+  SEMANAL
+}
+
 enum NotificationType {
   LEAVE_SUBMITTED // nueva solicitud para revisar (para responsables/admin)
   LEAVE_APPROVED // solicitud aprobada (para el trabajador)
@@ -141,6 +152,17 @@ model Position {
   @@index([departmentId])
 }
 
+model Location {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  employees Employee[]
+}
+
 model User {
   id                     String     @id @default(cuid())
   email                  String     @unique
@@ -184,14 +206,18 @@ model Employee {
   weeklyScheduledDays Int      @default(5)
   departmentId        String
   positionId          String
+  locationId          String?
   userId              String?  @unique
   employmentType      EmploymentType @default(FIJO)
+  gender              Gender?
+  payrollType         PayrollType?
   isActive            Boolean  @default(true)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
   department          Department                @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   position            Position                  @relation(fields: [positionId], references: [id], onDelete: Restrict)
+  location            Location?                 @relation(fields: [locationId], references: [id], onDelete: SetNull)
   user                User?                     @relation(fields: [userId], references: [id], onDelete: SetNull)
   compensatoryBalance CompensatoryBalance?
   workRecords         CompensatoryWorkRecord[]

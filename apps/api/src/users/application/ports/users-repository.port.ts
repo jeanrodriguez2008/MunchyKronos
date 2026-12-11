@@ -1,9 +1,12 @@
 import { EmploymentType } from '../../../shared/domain/employment-type';
+import { Gender } from '../../../shared/domain/gender';
+import { PayrollType } from '../../../shared/domain/payroll-type';
 import { UserStatus } from '../../../shared/domain/user-status';
 import { UserRole } from '../../../shared/security/permissions.constants';
 import {
   DepartmentEntity,
   EmployeeEntity,
+  LocationEntity,
   PositionEntity,
   UserEntity,
 } from '../../domain/organization.entities';
@@ -38,6 +41,11 @@ export interface UpdatePositionInput {
   isActive?: boolean;
 }
 
+export interface CreateLocationInput {
+  code: string;
+  name: string;
+}
+
 export interface CreateEmployeeInput {
   employeeCode: string;
   nationalId: string;
@@ -48,7 +56,10 @@ export interface CreateEmployeeInput {
   weeklyScheduledDays?: number;
   departmentId: string;
   positionId: string;
+  locationId?: string | null;
   employmentType?: EmploymentType;
+  gender?: Gender | null;
+  payrollType?: PayrollType | null;
 }
 
 export interface UpdateEmployeeInput {
@@ -58,8 +69,25 @@ export interface UpdateEmployeeInput {
   weeklyScheduledDays?: number;
   departmentId?: string;
   positionId?: string;
+  locationId?: string | null;
   employmentType?: EmploymentType;
+  gender?: Gender | null;
+  payrollType?: PayrollType | null;
   isActive?: boolean;
+}
+
+export interface BulkEmployeeImportInput {
+  employeeCode: string;
+  nationalId: string;
+  firstName: string;
+  lastName: string;
+  hireDate: Date;
+  employmentType?: EmploymentType;
+  gender?: Gender | null;
+  payrollType?: PayrollType | null;
+  departmentName: string;
+  positionName: string;
+  locationName: string;
 }
 
 export interface CreateUserInput {
@@ -93,6 +121,9 @@ export interface UsersRepositoryPort {
   createPosition(input: CreatePositionInput): Promise<PositionEntity>;
   updatePosition(id: string, input: UpdatePositionInput): Promise<PositionEntity>;
 
+  listLocations(): Promise<LocationEntity[]>;
+  createLocation(input: CreateLocationInput): Promise<LocationEntity>;
+
   listEmployees(filter: {
     departmentIds?: string[];
     departmentId?: string;
@@ -103,8 +134,8 @@ export interface UsersRepositoryPort {
   updateEmployee(id: string, input: UpdateEmployeeInput): Promise<EmployeeEntity>;
   deleteEmployee(id: string): Promise<void>;
   deleteDepartment(id: string): Promise<void>;
-  bulkCreateEmployees(
-    inputs: CreateEmployeeInput[],
+  bulkImportEmployees(
+    inputs: BulkEmployeeImportInput[],
   ): Promise<{ created: number; errors: string[] }>;
 
   listUsers(): Promise<UserEntity[]>;
