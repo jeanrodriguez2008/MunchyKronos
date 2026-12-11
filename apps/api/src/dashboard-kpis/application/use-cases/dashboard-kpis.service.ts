@@ -10,6 +10,17 @@ import {
 
 @Injectable()
 export class DashboardKpisService {
+  /**
+   * Caché corta (20 s) del resumen KPI. Es una agregación costosa y su
+   * contenido cambia poco entre navegaciones; la clave incluye el alcance
+   * del usuario para no mezclar datos entre roles/sedes.
+   */
+  private readonly summaryCache = new Map<
+    string,
+    { value: Awaited<ReturnType<KpiQueryPort['getDashboardSummary']>>; expires: number }
+  >();
+  private static readonly SUMMARY_TTL_MS = 20_000;
+
   constructor(
     @Inject(KPI_QUERY_PORT)
     private readonly kpiQuery: KpiQueryPort,
@@ -26,7 +37,27 @@ export class DashboardKpisService {
     },
   ) {
     const filter = this.buildScopedFilter(actor, input);
-    return this.kpiQuery.getDashboardSummary(filter);
+    const scope =
+      actor.role === 'AREA_MANAGER'
+        ? [...actor.managedDepartmentIds].sort().join(',')
+        : (filter.departmentId ?? '*');
+    const key = [
+      actor.role,
+      scope,
+      filter.from.toISOString().slice(0, 10),
+      filter.to.toISOString().slice(0, 10),
+      filter.locationId ?? '',
+      filter.classification ?? '',
+    ].join('|');
+
+    const now = Date.now();
+    const hit = this.summaryCache.get(key);
+    if (hit && hit.expires > now) return hit.value;
+
+    const value = await this.kpiQuery.getDashboardSummary(filter);
+    if (this.summaryCache.size > 50) this.summaryCache.clear();
+    this.summaryCache.set(key, { value, expires: now + DashboardKpisService.SUMMARY_TTL_MS });
+    return value;
   }
 
   async exportPayrollReport(

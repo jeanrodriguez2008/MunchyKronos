@@ -13,6 +13,7 @@ import {
   CreateLocationInput,
   CreatePositionInput,
   CreateUserInput,
+  EmployeeOptionEntity,
   UpdateDepartmentInput,
   UpdateEmployeeInput,
   UpdatePositionInput,
@@ -187,6 +188,29 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
     ]);
 
     return { items: records.map((r) => this.mapEmployee(r)), total };
+  }
+
+  async listEmployeeOptions(filter: {
+    departmentIds?: string[];
+    departmentId?: string;
+    onlyActive?: boolean;
+  }): Promise<EmployeeOptionEntity[]> {
+    const where: Prisma.EmployeeWhereInput = {};
+    if (filter.departmentIds) where.departmentId = { in: filter.departmentIds };
+    else if (filter.departmentId) where.departmentId = filter.departmentId;
+    if (filter.onlyActive !== undefined) where.isActive = filter.onlyActive;
+
+    return this.prisma.employee.findMany({
+      where,
+      select: {
+        id: true,
+        employeeCode: true,
+        firstName: true,
+        lastName: true,
+        departmentId: true,
+      },
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+    });
   }
 
   async findEmployeeById(id: string): Promise<EmployeeEntity | null> {

@@ -13,6 +13,15 @@ import {
 
 export const USERS_REPOSITORY_PORT = Symbol('USERS_REPOSITORY_PORT');
 
+/** Datos mínimos de un trabajador para llenar selectores. */
+export interface EmployeeOptionEntity {
+  id: string;
+  employeeCode: string;
+  firstName: string;
+  lastName: string;
+  departmentId: string;
+}
+
 export interface CreateDepartmentInput {
   code: string;
   name: string;
@@ -135,6 +144,11 @@ export interface UsersRepositoryPort {
     page: number;
     pageSize: number;
   }): Promise<{ items: EmployeeEntity[]; total: number }>;
+  listEmployeeOptions(filter: {
+    departmentIds?: string[];
+    departmentId?: string;
+    onlyActive?: boolean;
+  }): Promise<EmployeeOptionEntity[]>;
   findEmployeeById(id: string): Promise<EmployeeEntity | null>;
   createEmployee(input: CreateEmployeeInput): Promise<EmployeeEntity>;
   updateEmployee(id: string, input: UpdateEmployeeInput): Promise<EmployeeEntity>;

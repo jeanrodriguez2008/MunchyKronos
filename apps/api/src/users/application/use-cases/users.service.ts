@@ -165,16 +165,39 @@ export class UsersService {
     actor: AuthenticatedUser,
     query: { departmentId?: string; onlyActive?: boolean },
   ) {
-    const employees = await this.listEmployees(actor, query);
-    // Solo los campos que necesitan los selectores de los formularios:
-    // reduce el peso de la respuesta (404 trabajadores) de forma notable.
-    return employees.map((e) => ({
-      id: e.id,
-      employeeCode: e.employeeCode,
-      firstName: e.firstName,
-      lastName: e.lastName,
-      departmentId: e.departmentId,
-    }));
+    // Consulta liviana: solo las columnas que usan los selectores.
+    if (actor.role === 'ADMIN') {
+      return this.usersRepo.listEmployeeOptions({
+        departmentId: query.departmentId,
+        onlyActive: query.onlyActive,
+      });
+    }
+
+    if (actor.role === 'AREA_MANAGER') {
+      if (query.departmentId && !actor.managedDepartmentIds.includes(query.departmentId)) {
+        throw new ForbiddenDomainError('No tiene alcance sobre el departamento solicitado.');
+      }
+      return this.usersRepo.listEmployeeOptions({
+        departmentIds: query.departmentId
+          ? [query.departmentId]
+          : actor.managedDepartmentIds,
+        onlyActive: query.onlyActive,
+      });
+    }
+
+    if (!actor.employeeId) return [];
+    const self = await this.usersRepo.findEmployeeById(actor.employeeId);
+    return self
+      ? [
+          {
+            id: self.id,
+            employeeCode: self.employeeCode,
+            firstName: self.firstName,
+            lastName: self.lastName,
+            departmentId: self.departmentId,
+          },
+        ]
+      : [];
   }
 
   async listEmployeesPage(
