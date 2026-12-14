@@ -299,7 +299,10 @@ export function EmployeesManagement({
   const [bulkResult, setBulkResult] = useState<{ success?: string; errors?: string[]; error?: string } | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [, deleteAction, deletePending] = useActionState(deleteEmployeeAction, {} as ManageState);
+  const [deleteState, deleteAction, deletePending] = useActionState(
+    deleteEmployeeAction,
+    {} as ManageState,
+  );
   const router = useRouter();
   const [navigating, startNavigation] = useTransition();
 
@@ -533,20 +536,32 @@ export function EmployeesManagement({
                           Editar
                         </Button>
                         {deletingId === e.id ? (
-                          <form action={deleteAction} className="flex gap-1">
-                            <input type="hidden" name="id" value={e.id} />
-                            <Button size="sm" variant="destructive" disabled={deletePending}>
-                              Confirmar
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => setDeletingId(null)}
-                            >
-                              Cancelar
-                            </Button>
-                          </form>
+                          <div className="flex flex-col items-end gap-1">
+                            <form action={deleteAction} className="flex gap-1">
+                              <input type="hidden" name="id" value={e.id} />
+                              <Button
+                                type="submit"
+                                size="sm"
+                                variant="destructive"
+                                disabled={deletePending}
+                              >
+                                {deletePending ? 'Eliminando…' : 'Confirmar'}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setDeletingId(null)}
+                              >
+                                Cancelar
+                              </Button>
+                            </form>
+                            {deleteState.error ? (
+                              <span className="max-w-[16rem] text-right text-xs text-destructive">
+                                {deleteState.error}
+                              </span>
+                            ) : null}
+                          </div>
                         ) : (
                           <Button
                             size="sm"

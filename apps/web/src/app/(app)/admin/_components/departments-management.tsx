@@ -122,7 +122,10 @@ export function DepartmentsManagement({ departments }: { departments: Department
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [, deleteAction, deletePending] = useActionState(deleteDepartmentAction, {} as ManageState);
+  const [deleteState, deleteAction, deletePending] = useActionState(
+    deleteDepartmentAction,
+    {} as ManageState,
+  );
 
   return (
     <Card>
@@ -179,20 +182,32 @@ export function DepartmentsManagement({ departments }: { departments: Department
                           Editar
                         </Button>
                         {deletingId === d.id ? (
-                          <form action={deleteAction} className="flex gap-1">
-                            <input type="hidden" name="id" value={d.id} />
-                            <Button size="sm" variant="destructive" disabled={deletePending}>
-                              Confirmar
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => setDeletingId(null)}
-                            >
-                              Cancelar
-                            </Button>
-                          </form>
+                          <div className="flex flex-col items-end gap-1">
+                            <form action={deleteAction} className="flex gap-1">
+                              <input type="hidden" name="id" value={d.id} />
+                              <Button
+                                type="submit"
+                                size="sm"
+                                variant="destructive"
+                                disabled={deletePending}
+                              >
+                                {deletePending ? 'Eliminando…' : 'Confirmar'}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setDeletingId(null)}
+                              >
+                                Cancelar
+                              </Button>
+                            </form>
+                            {deleteState.error ? (
+                              <span className="max-w-[16rem] text-right text-xs text-destructive">
+                                {deleteState.error}
+                              </span>
+                            ) : null}
+                          </div>
                         ) : (
                           <Button
                             size="sm"
