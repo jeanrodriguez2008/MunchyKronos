@@ -200,7 +200,7 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
     else if (filter.departmentId) where.departmentId = filter.departmentId;
     if (filter.onlyActive !== undefined) where.isActive = filter.onlyActive;
 
-    return this.prisma.employee.findMany({
+    const rows = await this.prisma.employee.findMany({
       where,
       select: {
         id: true,
@@ -208,9 +208,19 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
         firstName: true,
         lastName: true,
         departmentId: true,
+        department: { select: { name: true } },
       },
       orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
     });
+
+    return rows.map((r) => ({
+      id: r.id,
+      employeeCode: r.employeeCode,
+      firstName: r.firstName,
+      lastName: r.lastName,
+      departmentId: r.departmentId,
+      departmentName: r.department.name,
+    }));
   }
 
   async findEmployeeById(id: string): Promise<EmployeeEntity | null> {

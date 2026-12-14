@@ -10,6 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { Combobox } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
@@ -32,16 +33,18 @@ export function UnplannedForm({ employees }: { employees: Employee[] }) {
         <form action={action} className="grid gap-4">
           <div className="grid gap-2">
             <Label htmlFor="employeeId">Trabajador</Label>
-            <Select id="employeeId" name="employeeId" required defaultValue="">
-              <option value="" disabled>
-                Selecciona un trabajador…
-              </option>
-              {employees.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.employeeCode} — {e.firstName} {e.lastName}
-                </option>
-              ))}
-            </Select>
+            <Combobox
+              id="employeeId"
+              name="employeeId"
+              required
+              placeholder="Buscar por ficha, nombre o departamento…"
+              options={employees.map((e) => ({
+                value: e.id,
+                label: `${e.employeeCode} — ${e.firstName} ${e.lastName}`,
+                keywords: e.departmentName,
+                hint: e.departmentName ?? 'Sin departamento',
+              }))}
+            />
           </div>
 
           <div className="grid gap-2">

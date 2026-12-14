@@ -222,6 +222,7 @@ export class UsersService {
               firstName: self.firstName,
               lastName: self.lastName,
               departmentId: self.departmentId,
+              departmentName: self.departmentName,
             },
           ]
         : [];

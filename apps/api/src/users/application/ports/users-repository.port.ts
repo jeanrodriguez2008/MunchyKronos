@@ -20,6 +20,7 @@ export interface EmployeeOptionEntity {
   firstName: string;
   lastName: string;
   departmentId: string;
+  departmentName: string | null;
 }
 
 export interface CreateDepartmentInput {
