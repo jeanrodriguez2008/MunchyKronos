@@ -57,6 +57,7 @@ export function WorkRecordsTable({
             <TableHeader>
               <TableRow>
                 <TableHead>Trabajador</TableHead>
+                <TableHead>Departamento</TableHead>
                 <TableHead>Fecha</TableHead>
                 <TableHead>Tipo</TableHead>
                 <TableHead>Jornada</TableHead>
@@ -70,6 +71,7 @@ export function WorkRecordsTable({
               {records.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell className="font-medium">{r.employeeName ?? '—'}</TableCell>
+                  <TableCell className="text-muted-foreground">{r.departmentName ?? '—'}</TableCell>
                   <TableCell>{fmtDate(r.workDate)}</TableCell>
                   <TableCell>{DAY_LABELS[r.dayType] ?? r.dayType}</TableCell>
                   <TableCell>{SHIFT_LABELS[r.shiftDuration] ?? r.shiftDuration}</TableCell>
