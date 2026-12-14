@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,8 +25,21 @@ const STATUS_META: Record<
 
 export function UserRowActions({ user, isSelf }: { user: UserRow; isSelf: boolean }) {
   const [mode, setMode] = useState<'idle' | 'reset' | 'delete'>('idle');
-  const [, statusAction, statusPending] = useActionState(updateUserStatusAction, {} as ManageState);
-  const [, roleAction] = useActionState(updateUserRoleAction, {} as ManageState);
+  const [role, setRole] = useState<UserRow['role']>(user.role);
+  const [, statusAction, statusPending] = useActionState(
+    updateUserStatusAction,
+    {} as ManageState,
+  );
+  const [roleState, roleAction, rolePending] = useActionState(
+    updateUserRoleAction,
+    {} as ManageState,
+  );
+
+  // Mantiene el selector sincronizado con el rol real del servidor
+  // después de que la acción se confirma y la página se revalida.
+  useEffect(() => {
+    setRole(user.role);
+  }, [user.role]);
   const [resetState, resetAction, resetPending] = useActionState(
     resetUserPasswordAction,
     {} as ManageState,
@@ -42,19 +55,29 @@ export function UserRowActions({ user, isSelf }: { user: UserRow; isSelf: boolea
     <div className="flex flex-wrap items-center gap-1.5">
       <Badge variant={meta.variant}>{meta.label}</Badge>
 
-      <form action={roleAction} className="flex items-center">
+      <form action={roleAction} className="flex items-center gap-1.5">
         <input type="hidden" name="userId" value={user.id} />
         <Select
           name="role"
-          defaultValue={user.role}
-          disabled={isSelf}
+          value={role}
+          disabled={isSelf || rolePending}
           className="h-8 w-auto text-xs"
-          onChange={(e) => e.currentTarget.form?.requestSubmit()}
+          onChange={(e) => {
+            const next = e.target.value as UserRow['role'];
+            setRole(next);
+            e.currentTarget.form?.requestSubmit();
+          }}
         >
           <option value="ADMIN">Administrador</option>
           <option value="AREA_MANAGER">Responsable de área</option>
           <option value="EMPLOYEE">Trabajador</option>
         </Select>
+        {roleState.error ? (
+          <span className="text-xs text-destructive">{roleState.error}</span>
+        ) : null}
+        {roleState.success ? (
+          <span className="text-xs text-emerald-600">{roleState.success}</span>
+        ) : null}
       </form>
 
       {user.status === 'PENDING' ? (
