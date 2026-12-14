@@ -8,9 +8,12 @@
  *    automáticamente cuando el servidor vuelve a estar activo.
  * ============================================================ */
 
-const CACHE_NAME = 'munchykronos-shell-v1';
+const CACHE_NAME = 'munchykronos-shell-v2';
 const SHELL_ASSETS = ['/logo.jpeg', '/icon-192.png'];
-const NAV_TIMEOUT_MS = 3000; // si la navegación tarda más de 3s, se muestra el shell
+// Render Free (0.1 CPU) puede tardar varios segundos en responder una página
+// normal; solo mostramos el shell de reconexión si pasan 12 s sin respuesta
+// (p. ej. cold start). Antes 3 s interrumpía cargas lentas pero válidas.
+const NAV_TIMEOUT_MS = 12000;
 
 const SHELL_HTML = `<!DOCTYPE html>
 <html lang="es">
@@ -133,7 +136,7 @@ async function navigateWithShell(request) {
     new Response(SHELL_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 
   const result = await Promise.race([
-    fetch(request.url, { credentials: 'same-origin', redirect: 'follow' }).then(
+    fetch(request.url, { credentials: 'same-origin', redirect: 'follow', cache: 'no-store' }).then(
       (r) => ({ r }),
       () => ({ error: true }),
     ),
