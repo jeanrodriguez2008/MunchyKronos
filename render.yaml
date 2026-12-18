@@ -13,9 +13,11 @@ services:
     plan: free
     region: virginia
     healthCheckPath: /login
-    autoDeploy: yes
-    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @munchykronos/api prisma:generate && pnpm --filter @munchykronos/api build && pnpm --filter @munchykronos/web build
-    preDeployCommand: pnpm --filter @munchykronos/api prisma:migrate && pnpm --filter @munchykronos/api prisma:seed
+    autoDeployTrigger: commit
+    # Render NO permite preDeployCommand en el plan free. Las migraciones y el
+    # seed se corren al final del build (requiere DATABASE_URL/DIRECT_URL ya
+    # seteadas en el panel del servicio).
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @munchykronos/api prisma:generate && pnpm --filter @munchykronos/api build && pnpm --filter @munchykronos/web build && pnpm --filter @munchykronos/api prisma:migrate && pnpm --filter @munchykronos/api prisma:seed
     startCommand: bash start.sh
     envVars:
       # NOTA: no definir NODE_ENV=production aquí: pnpm omitiría las
